@@ -1,106 +1,157 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-button fill="clear" (click)="goBack()">
-        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-title></ion-title>
-    <div class="header-content">
-      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-    </div>
-    <ion-buttons slot="end">
-      <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-sheet-header [showBack]="true" [customBack]="true" (backClick)="goBack()"></app-sheet-header>
 
-<ion-content [fullscreen]="true" class="comprobar-content">
-  <div class="comprobar-container">
-    <div class="header-section">
-      <h1 class="page-title">
-        <ion-icon name="search-outline" class="title-icon"></ion-icon>
-        Comprobar número
-      </h1>
-      <p class="page-subtitle">Consulta si tu número tiene premio en un sorteo</p>
-    </div>
-
-    <ion-spinner *ngIf="loadingLotteries" name="crescent" class="loading-spinner"></ion-spinner>
-
-    <!-- Estado 1: Lista de sorteos (como gestor-devolucion: tarjetas con imagen, Sorteo: name, Fecha) -->
-    <div *ngIf="!loadingLotteries && !selectedLottery" class="lottery-list-section">
-      <div class="section-header">
-        <h1 class="section-title">Sorteos</h1>
-        <p class="section-subtitle">Selecciona el sorteo para comprobar un número</p>
+<ion-content class="comprobar-content app-sheet-content">
+  <div class="comprobar-container app-sheet-container">
+    <div class="app-sheet-panel">
+      <div class="manual-top-bar">
+        <button type="button" class="back-pill-btn" (click)="goBack()">
+          <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+          <span>Volver a Resultados</span>
+        </button>
+        <span class="manual-badge">Manual</span>
       </div>
-      <div class="lotteries-list" *ngIf="lotteries.length > 0">
-        <div class="lottery-card" *ngFor="let lot of lotteries" (click)="selectLottery(lot)">
-          <div class="lottery-header">
-            <div class="lottery-image-wrap" [class.no-image]="!lot.image">
-              <img *ngIf="lot.image" [src]="getImageUrl(lot.image)" [alt]="lot.name" (error)="onLotteryImageError(lot)">
-              <ion-icon *ngIf="!lot.image" name="ticket-outline" class="lottery-placeholder-icon"></ion-icon>
-            </div>
-            <div class="lottery-info">
-              <div class="lottery-title">Sorteo: {{ lot.name }}</div>
-              <div class="lottery-subtitle" *ngIf="lot.draw_date">Fecha: {{ lot.draw_date | date:'dd-MM-yyyy HH:mm' }}</div>
+
+      <ion-spinner *ngIf="loadingLotteries" name="crescent" class="loading-spinner"></ion-spinner>
+
+      <div *ngIf="!loadingLotteries && lotteries.length === 0" class="empty-card">
+        <p class="empty-text">No hay sorteos disponibles en los últimos 3 meses.</p>
+      </div>
+
+      <div *ngIf="!loadingLotteries && lotteries.length > 0" class="manual-form">
+        <!-- Tarjeta 1: Selector de Sorteo (últimos 3 meses) -->
+        <div class="manual-card">
+          <span class="manual-card-label">Sorteo</span>
+          <div class="custom-select-container">
+            <button
+              type="button"
+              class="custom-select-trigger"
+              [class.open]="sorteoDropdownOpen"
+              (click)="toggleSorteoDropdown()">
+              <span class="trigger-text">{{ getLotteryOptionLabel(selectedLottery) }}</span>
+              <span class="material-symbols-rounded select-chevron" [class.rotated]="sorteoDropdownOpen" aria-hidden="true">expand_more</span>
+            </button>
+            <div class="custom-select-menu" *ngIf="sorteoDropdownOpen">
+              <button
+                type="button"
+                class="custom-select-option"
+                *ngFor="let lot of lotteries"
+                [class.selected]="lot.id === selectedLottery?.id"
+                (click)="seleccionarSorteoDropdown(lot)">
+                <span>{{ getLotteryOptionLabel(lot) }}</span>
+                <span class="material-symbols-rounded option-check" *ngIf="lot.id === selectedLottery?.id" aria-hidden="true">check</span>
+              </button>
             </div>
           </div>
         </div>
-      </div>
-      <p *ngIf="!loadingLotteries && lotteries.length === 0" class="empty-text">No hay sorteos con resultados disponibles.</p>
-    </div>
 
-    <!-- Estado 2: Sorteo elegido + número + Comprobar (sin botón Atrás en la tarjeta; el atrás del header vuelve a la lista) -->
-    <div *ngIf="!loadingLotteries && selectedLottery" class="form-section">
-      <div class="selected-lottery-card">
-        <div class="lottery-header">
-          <div class="lottery-image-wrap" [class.no-image]="!selectedLottery.image">
-            <img *ngIf="selectedLottery.image" [src]="getImageUrl(selectedLottery.image)" [alt]="selectedLottery.name" (error)="onLotteryImageError(selectedLottery)">
-            <ion-icon *ngIf="!selectedLottery.image" name="ticket-outline" class="lottery-placeholder-icon"></ion-icon>
+        <!-- Tarjeta 2: Número a comprobar -->
+        <div class="manual-card">
+          <label class="manual-card-label" for="numeroInput">Número a comprobar</label>
+          <input
+            id="numeroInput"
+            type="text"
+            inputmode="numeric"
+            maxlength="5"
+            placeholder="0 0 0 0 0"
+            class="numero-input"
+            [(ngModel)]="numero" />
+        </div>
+
+        <!-- Tarjeta 3: Importe jugado -->
+        <div class="manual-card">
+          <div class="importe-header">
+            <label class="manual-card-label" for="importeInput">Importe jugado</label>
+            <span class="decimo-hint">Décimo: {{ formatPrice(getDecimoPrice()) }}€</span>
           </div>
-          <div class="lottery-info">
-            <div class="lottery-title">Sorteo: {{ selectedLottery.name }}</div>
-            <div class="lottery-subtitle" *ngIf="selectedLottery.draw_date">Fecha: {{ selectedLottery.draw_date | date:'dd-MM-yyyy HH:mm' }}</div>
+          <div class="importe-controls">
+            <button type="button" class="step-btn" (click)="decrementImporte()" aria-label="Reducir importe">−</button>
+            <div class="importe-box">
+              <input
+                id="importeInput"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="decimal"
+                class="importe-input"
+                [(ngModel)]="importeJugado"
+                (change)="validarImporte()" />
+              <span class="importe-euro">€</span>
+            </div>
+            <button type="button" class="step-btn" (click)="incrementImporte()" aria-label="Aumentar importe">+</button>
           </div>
         </div>
+
+        <!-- Botón Comprobar número -->
+        <button
+          type="button"
+          class="btn-comprobar-manual"
+          (click)="comprobar()"
+          [disabled]="loading">
+          <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
+          <span *ngIf="!loading">Comprobar número</span>
+        </button>
       </div>
 
-      <label class="field-label">Número (0-99999)</label>
-      <ion-item lines="none" class="input-item">
-        <ion-input
-          [(ngModel)]="numero"
-          type="number"
-          min="0"
-          max="99999"
-          placeholder="Ej: 79432"
-          inputmode="numeric"></ion-input>
-      </ion-item>
-
-      <ion-button
-        expand="block"
-        class="btn-comprobar"
-        (click)="comprobar()"
-        [disabled]="loading">
-        <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
-        <span *ngIf="!loading">Comprobar</span>
-      </ion-button>
-    </div>
-
-    <div *ngIf="errorMessage" class="result-box result-error">
-      <ion-icon name="close-circle-outline"></ion-icon>
-      <p>{{ errorMessage }}</p>
-    </div>
-
-    <div *ngIf="result && !errorMessage" class="result-box result-prize">
-      <h3>Tu número <strong>{{ result.number }}</strong> tiene premio</h3>
-      <p class="total-prize">Total al décimo: <strong>{{ result.total_prize | number:'1.2-2' }} €</strong></p>
-      <p class="prizes-note">Importes al décimo</p>
-      <div class="prizes-list" *ngIf="result.prizes?.length">
-        <div class="prize-row" *ngFor="let p of result.prizes">
-          <span class="category">{{ p.category }}</span>
-          <span class="amount">{{ p.amount | number:'1.2-2' }} €</span>
-        </div>
+      <div *ngIf="errorMessage" class="result-box result-error">
+        <ion-icon name="close-circle-outline"></ion-icon>
+        <p>{{ errorMessage }}</p>
       </div>
     </div>
   </div>
 </ion-content>
+
+<!-- Ventana emergente de Comprobación desde abajo (libra el menú inferior) -->
+<div class="comprobacion-backdrop" *ngIf="mostrarModalComprobacion && result" (click)="cerrarModalComprobacion()">
+  <div class="comprobacion-sheet" (click)="$event.stopPropagation()">
+    <div class="comprobacion-header">
+      <div class="comprobacion-title-group">
+        <h2 class="comprobacion-title">
+          <span class="material-symbols-rounded title-icon" aria-hidden="true">qr_code_scanner</span>
+          <span>Comprobación</span>
+        </h2>
+        <p class="comprobacion-subtitle">Comprueba tus participaciones y tus décimos</p>
+      </div>
+      <button type="button" class="comprobacion-close-btn" (click)="cerrarModalComprobacion()" aria-label="Cerrar comprobación">
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <div class="comprobacion-decimo-wrap">
+      <img
+        [src]="getDecimoModalImage()"
+        [alt]="selectedLottery?.name || 'Décimo'"
+        class="comprobacion-decimo-img"
+        (error)="onModalImageError($event)" />
+    </div>
+
+    <div class="comprobacion-numero">{{ numeroComprobadoStr }}</div>
+
+    <div class="comprobacion-summary-card">
+      <div class="summary-left">
+        <div class="summary-line">Fecha Sorteo: <strong>{{ formatShortDate(selectedLottery?.draw_date) }}</strong></div>
+        <div class="summary-line">Importe Jugado: <strong>{{ formatEuroEs(importeJugado) }}€</strong></div>
+      </div>
+      <div class="summary-prize-pill" [class.has-prize]="(result.total_prize * getPrizeFactor()) > 0">
+        <span class="pill-label">Premio</span>
+        <span class="pill-amount">{{ formatEuroEs(result.total_prize * getPrizeFactor()) }}€</span>
+      </div>
+    </div>
+
+    <div class="comprobacion-prizes-card" *ngIf="result.prizes.length">
+      <div class="prize-row" *ngFor="let p of result.prizes">
+        <span class="category">{{ p.category }}</span>
+        <span class="amount">{{ formatEuroEs(p.amount * getPrizeFactor()) }}€</span>
+      </div>
+    </div>
+
+    <div class="comprobacion-recuerda-card">
+      <div class="recuerda-title">Recuerda:</div>
+      <p>
+        Los <strong>décimos premiados</strong> de los sorteos de <strong>Lotería Nacional</strong> pueden cobrarse en <strong>cualquier punto de venta autorizado</strong> del ámbito nacional.
+      </p>
+      <p>
+        Dispones de un <strong>plazo de 3 meses</strong> desde la fecha del sorteo para realizar el cobro.
+      </p>
+    </div>
+  </div>
+</div>

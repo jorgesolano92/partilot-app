@@ -25,6 +25,31 @@
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url('/assets/fonts/MaterialSymbolsRounded.woff2') format('woff2');
+}
+
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+}
+
 /**
  * Ionic Dark Mode
  * -----------------------------------------------------
@@ -42,28 +67,33 @@
  * si desborda, los flexibles se encogen a 0 y el scroll sigue funcionando.
  */
 .tab-box {
-	--background: #333;
-	border-radius: 50px;
-	width: 90%;
-	margin-left: 3.25%;
-	margin-bottom: calc(28px + 0px);
-	padding-bottom: 2px;
-	min-height: 75px;
-	height: 75px;
-	z-index: 1001 !important;
-	position: relative !important;
-	box-sizing: border-box;
-	overflow-x: auto;
-	overflow-y: hidden;
-	flex-wrap: nowrap !important;
-	justify-content: flex-start !important;
-	align-items: center;
-	-webkit-overflow-scrolling: touch;
-	scrollbar-width: none;
-	-ms-overflow-style: none;
-	padding-inline: 8px;
-	/* Ionic pone contain:strict en el host; puede impedir scroll horizontal útil */
-	contain: none !important;
+  --background: #333;
+  --border: 0;
+  border: none;
+  border-radius: 50px;
+  left: 16px;
+  right: 16px;
+  width: auto;
+  max-width: 440px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  margin: 0 auto;
+  padding-bottom: 2px;
+  min-height: 75px;
+  height: 75px;
+  z-index: 1001 !important;
+  position: absolute !important;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  align-items: center;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-inline: 8px;
+  /* Ionic pone contain:strict en el host; puede impedir scroll horizontal útil */
+  contain: none !important;
 }
 
 /*
@@ -71,13 +101,209 @@
  * Con un action sheet / modal claro abierto, ese hueco se nota oscuro o distinto.
  * Activar la clase .ion-tabs-strip-sheet (desde TS al abrir/cerrar sheets) rellena con blanco.
  */
- ion-tabs.ion-tabs-strip-sheet::after {
+ion-tabs.ion-tabs-strip-sheet::after {
   content: "";
   width: 100vw;
   background: #ffffff !important;
   bottom: 0;
   height: 106px;
   position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Estructura común (cabecera gris #f5f5f5 + cuerpo blanco redondeado hasta abajo) */
+.app-sheet-header {
+  background: #f5f5f5;
+  box-shadow: none !important;
+}
+
+.app-sheet-toolbar {
+  --background: #f5f5f5;
+  --border-width: 0;
+  --padding-top: 6px;
+  --padding-bottom: 6px;
+  --padding-start: 0;
+  --padding-end: 0;
+  --min-height: 52px;
+  box-shadow: none !important;
+}
+
+.app-sheet-header-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+
+  .logo-image {
+    height: 24px;
+    width: auto;
+    object-fit: contain;
+  }
+}
+
+.app-back-circle-btn {
+  position: absolute;
+  left: 20px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  color: #212529;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  .material-symbols-rounded {
+    font-size: 22px;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+}
+
+.app-header-actions {
+  position: absolute;
+  right: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.app-header-icon-btn {
+  position: relative;
+  background: transparent;
+  border: none;
+  color: #212529;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  .material-symbols-rounded {
+    font-size: 26px;
+    font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 24;
+  }
+}
+
+/* Avisos toast unificados con la estética Partilot */
+ion-toast.partilot-toast {
+  --background: #212529;
+  --color: #ffffff;
+  --border-radius: 999px;
+  --box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+  --max-width: min(90vw, 340px);
+  --width: fit-content;
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+
+  &::part(container) {
+    padding: 4px 10px;
+  }
+
+  &::part(icon) {
+    font-size: 20px;
+    margin-inline-end: 8px;
+  }
+}
+
+ion-toast.partilot-toast-ok::part(icon) {
+  color: #f49200;
+}
+
+ion-toast.partilot-toast-err {
+  --background: #2b1d1d;
+
+  &::part(icon) {
+    color: #ff6b6b;
+  }
+}
+
+.app-sheet-content {
+  --background: #f5f5f5 !important;
+  --overflow: hidden;
+  font-family: 'Instrument Sans', sans-serif;
+}
+
+.app-sheet-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 8px 0 0 !important;
+  margin: 0 !important;
+}
+
+.app-sheet-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-radius: 28px 28px 0 0;
+  padding: 22px 20px calc(116px + env(safe-area-inset-bottom, 0));
+  background: #ffffff;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* Norma global de encabezados de sección (tamaños de referencia de El Búho Lotero con Instrument Sans) */
+.header-section .page-title,
+.app-sheet-panel .page-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px 0;
+  margin: 0 0 2px 0 !important;
+  font-family: 'Instrument Sans', sans-serif !important;
+  font-weight: 500 !important;
+  font-size: 22px !important;
+  line-height: 1.2;
+  line-height: 1.15;
+  color: #212529;
+
+  .title-icon,
+  ion-icon,
+  .material-symbols-rounded {
+    width: 25px !important;
+    height: 25px !important;
+    min-width: 25px !important;
+    font-size: 25px !important;
+    line-height: 25px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+}
+
+.header-section .page-subtitle,
+.app-sheet-panel .page-subtitle {
+  margin: 0;
+  margin: 0 !important;
+  font-family: 'Instrument Sans', sans-serif !important;
+  font-weight: 400 !important;
+  font-size: 16px !important;
+  line-height: 1.3;
+  color: #6c757d;
+}
+
+.header-section:has(.page-title .title-icon, .page-title ion-icon, .page-title .material-symbols-rounded) .page-subtitle {
+  padding-left: 33px !important; // 25px icono + 8px gap para alinear con el texto del título
 }
 
 ion-header ion-toolbar ion-buttons[slot=start] .header-back-btn {
@@ -87,99 +313,126 @@ ion-header ion-toolbar ion-buttons[slot=start] .header-back-btn {
 /* “Muelles” laterales: centran el grupo de pestañas si el contenedor es más ancho */
 ion-tab-bar.tab-box::before,
 ion-tab-bar.tab-box::after {
-	content: '';
-	flex: 1 1 0;
-	min-width: 0;
-	align-self: stretch;
-	pointer-events: none;
+  content: '';
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: stretch;
+  pointer-events: none;
 }
 
 .tab-box::-webkit-scrollbar {
-	display: none;
-	width: 0;
-	height: 0;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 ion-tab-bar {
-	z-index: 1001 !important;
-	position: relative !important;
+  z-index: 1001 !important;
+  position: relative !important;
 }
 
 .visible_selected {
-	display: none;
+  display: none;
+}
+
+ion-tab-bar.tab-box .tab-active-pill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin-top: -33px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.36s cubic-bezier(0.34, 1.38, 0.64, 1), opacity 0.15s ease;
+}
+
+ion-tab-bar.tab-box .tab-active-pill.pill-ready {
+  opacity: 1;
 }
 
 ion-tab-bar.tab-box ion-tab-button {
-	flex: 0 0 auto;
-	width: auto;
-	min-width: 58px;
-	max-width: none;
-	height: 60px;
-	max-height: 60px;
-	margin: 0 6px;
-	padding: 0;
-	font-weight: 500;
-	font-size: 10px;
-	line-height: 1.1;
-	color: #fff;
-	border-radius: 999px;
-	// --background: rgba(255, 255, 255, 0.1);
-	// --background-focused: rgba(255, 255, 255, 0.18);
-	--padding-top: 4px;
-	--padding-bottom: 4px;
-	--padding-start: 10px;
-	--padding-end: 10px;
-	overflow: visible;
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 54px;
+  max-width: none;
+  height: 60px;
+  max-height: 60px;
+  margin: 0 3px;
+  padding: 0;
+  font-weight: 500;
+  font-size: 10px;
+  line-height: 1.1;
+  color: #fff;
+  border-radius: 999px;
+  background: transparent !important;
+  --background: transparent;
+  // --background: rgba(255, 255, 255, 0.1);
+  // --background-focused: rgba(255, 255, 255, 0.18);
+  --padding-top: 4px;
+  --padding-bottom: 4px;
+  --padding-start: 10px;
+  --padding-end: 10px;
+  overflow: visible;
+  transition: color 0.2s ease;
 
-	ion-icon {
-		padding: 4px 0 2px;
-		font-size: 22px;
-		width: 24px;
-		height: 24px;
-	}
+  ion-icon {
+    padding: 4px 0 2px;
+    font-size: 22px;
+    width: 24px;
+    height: 24px;
+  }
 
-	ion-label {
-		margin: 0;
-		white-space: nowrap;
-	}
+  ion-label {
+    margin: 0;
+    white-space: nowrap;
+  }
 }
 
 ion-tab-bar.tab-box ion-tab-button::part(native) {
-	border-radius: 999px;
-	min-height: 100%;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	gap: 2px;
+  border-radius: 999px;
+  min-height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
 }
 
-/* Activo: círculo blanco (diseño original), no se comprime gracias al scroll */
-ion-tab-bar.tab-box ion-tab-button.tab-selected {
-	background: #fff !important;
-	color: #212529 !important;
-	--color: #212529;
-	--color-selected: #212529;
-	--background: #fff;
-	--ripple-color: rgba(33, 37, 41, 0.12);
-	border-radius: 999px;
-	min-width: 64px;
-	width: 64px;
-	height: 64px;
-	max-width: 64px;
-	max-height: 64px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+/* Activo: texto e icono oscuros sobre el círculo blanco deslizante */
+ion-tab-bar.tab-box ion-tab-button.tab-selected,
+ion-tab-bar.tab-box ion-tab-button.tab-pill-active {
+  background: transparent !important;
+  color: #212529 !important;
+  --color: #212529;
+  --color-selected: #212529;
+  --background: transparent;
+  --ripple-color: rgba(33, 37, 41, 0.12);
+  border-radius: 999px;
+  min-width: 64px;
+  width: 64px;
+  height: 64px;
+  max-width: 64px;
+  max-height: 64px;
 
-	.hidden_selected {
-		display: none;
-	}
-	.visible_selected {
-		display: inline-block;
-	}
+  .hidden_selected {
+    display: none;
+  }
 
-	ion-icon,
-	ion-label {
-		color: #212529;
-	}
+  .visible_selected {
+    display: inline-block;
+  }
+
+  ion-icon,
+  ion-label {
+    color: #212529;
+  }
 }
 
 /* Estilos globales basados en diseño Figma */
@@ -314,7 +567,8 @@ ion-toolbar ion-buttons[slot='start'] ion-button.button-has-icon-only.button-cle
   max-height: 40px !important;
 }
 
-ion-toolbar ion-buttons[slot='start'] ion-button ion-icon[name='arrow-back'], .sc-ion-buttons-md-s .button {
+ion-toolbar ion-buttons[slot='start'] ion-button ion-icon[name='arrow-back'],
+.sc-ion-buttons-md-s .button {
   font-size: 24px;
   // color: #3a7bff !important;
   color: #000000 !important;
@@ -349,11 +603,16 @@ ion-button[expand=block] {
   border-radius: 50px !important;
 }
 
-.home-block, .tutorial-card, .accion-card {
+.home-block,
+.tutorial-card,
+.accion-card {
   position: relative;
 }
-.home-block::after, .tutorial-card::after, .accion-card::after {
-border-radius: 16px;
+
+.home-block::after,
+.tutorial-card::after,
+.accion-card::after {
+  border-radius: 16px;
   content: "";
   position: absolute;
   inset: 0;
@@ -393,7 +652,7 @@ border-radius: 16px;
   opacity: 1;
 }
 
-.rol-button {  
+.rol-button {
   &.active {
     --background: #212529 !important;
     opacity: 1;
@@ -459,7 +718,7 @@ ion-menu-button {
   display: inline-flex !important;
   min-width: 44px;
   min-height: 44px;
-  
+
   &::part(native) {
     padding: 8px;
   }
@@ -471,11 +730,12 @@ ion-header {
   padding: 0 !important;
   margin: 0 !important;
   /* Reservar espacio para la barra de estado del sistema (iOS notch, Android) */
-  padding-top: constant(safe-area-inset-top, 0px) !important; /* iOS < 11.2 */
+  padding-top: constant(safe-area-inset-top, 0px) !important;
+  /* iOS < 11.2 */
   padding-top: env(safe-area-inset-top, 0px) !important;
   min-height: calc(64px + constant(safe-area-inset-top, 0px)) !important;
   min-height: calc(64px + env(safe-area-inset-top, 0px)) !important;
-  
+
   &::part(native) {
     padding: 0 !important;
     margin: 0 !important;
@@ -494,7 +754,7 @@ ion-toolbar {
   position: relative !important;
   width: 100% !important;
   max-width: 100% !important;
-  
+
   &::part(native) {
     padding: 0 !important;
     margin: 0 !important;
@@ -509,7 +769,7 @@ ion-title:empty {
 ion-title {
   padding: 0 !important;
   margin: 0 !important;
-  
+
   &::part(native) {
     padding: 0 !important;
     margin: 0 !important;
@@ -548,6 +808,7 @@ ion-modal.modal-exito-pago {
   --backdrop-opacity: 0.8;
   --box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
 }
+
 ion-modal.modal-exito-pago app-modal-exito-pago,
 ion-modal.modal-exito-pago .ion-page {
   background: #fff;
@@ -560,6 +821,7 @@ ion-modal.modal-exito-pago .modal-exito-pago-content {
   text-align: center;
   background: #fff;
 }
+
 ion-modal.modal-exito-pago .modal-exito-titulo {
   margin: 0 0 16px 0;
   font-size: 20px;
@@ -567,6 +829,7 @@ ion-modal.modal-exito-pago .modal-exito-titulo {
   color: #212529;
   text-align: center;
 }
+
 ion-modal.modal-exito-pago .modal-exito-texto {
   margin: 0 0 28px 0;
   color: #212529;
@@ -575,6 +838,7 @@ ion-modal.modal-exito-pago .modal-exito-texto {
   text-align: center;
   font-weight: 400;
 }
+
 ion-modal.modal-exito-pago .btn-aceptar-modal {
   --background: #e78307;
   --color: #ffffff;
@@ -597,12 +861,14 @@ ion-modal.alert-modal-box {
   align-items: center;
   justify-content: center;
 }
+
 ion-modal.alert-modal-box::part(content) {
   margin: auto;
   max-height: 80vh;
   background: #fff;
   border-radius: 20px;
 }
+
 ion-modal.alert-modal-box app-alert-modal,
 ion-modal.alert-modal-box .ion-page {
   background: #fff;
@@ -621,4 +887,3 @@ ion-modal.alert-modal-box .ion-page {
   line-height: 1.4;
   text-align: center;
 }
-

@@ -6,6 +6,7 @@ import { IonicModule } from '@ionic/angular';
 
 import { LoteriaSocialPageRoutingModule } from './loteria-social-routing.module';
 import { AgeResponsibleBadgeModule } from '../shared/age-responsible-badge/age-responsible-badge.module';
+import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 import { LoteriaSocialPage } from './loteria-social.page';
 
@@ -16,6 +17,7 @@ import { LoteriaSocialPage } from './loteria-social.page';
     IonicModule,
     LoteriaSocialPageRoutingModule,
     AgeResponsibleBadgeModule,
+    AppSheetHeaderComponent,
   ],
   declarations: [LoteriaSocialPage]
 })

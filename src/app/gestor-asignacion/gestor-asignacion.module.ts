@@ -7,13 +7,15 @@ import { IonicModule } from '@ionic/angular';
 import { GestorAsignacionPageRoutingModule } from './gestor-asignacion-routing.module';
 
 import { GestorAsignacionPage } from './gestor-asignacion.page';
+import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    GestorAsignacionPageRoutingModule
+    GestorAsignacionPageRoutingModule,
+    AppSheetHeaderComponent
   ],
   declarations: [GestorAsignacionPage]
 })

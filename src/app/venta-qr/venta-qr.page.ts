@@ -6,6 +6,7 @@ import { CarteraService } from '../core/services/cartera.service';
 import { AuthService } from '../core/services/auth.service';
 import { RoleSwitchService } from '../core/services/role-switch.service';
 import { BiometricService } from '../core/services/biometric.service';
+import { SpainLocationService } from '../core/services/spain-location.service';
 
 @Component({
   selector: 'app-venta-qr',
@@ -58,7 +59,8 @@ export class VentaQRPage implements OnInit {
     private carteraService: CarteraService,
     public authService: AuthService,
     private biometricService: BiometricService,
-    private roleSwitchService: RoleSwitchService
+    private roleSwitchService: RoleSwitchService,
+    private spainLocation: SpainLocationService
   ) { }
 
   canViewUsuario(): boolean { return this.authService.canViewUsuario(); }
@@ -288,16 +290,16 @@ export class VentaQRPage implements OnInit {
       next: async (res: any) => {
         this.loading = false;
         if (res.success) {
-          const cantidad = res.count || (hasta - desde + 1);
-          const nuevasParticipaciones = [];
-          for (let i = desde; i <= hasta; i++) {
-            nuevasParticipaciones.push({
-              numero: i,
-              referencia: referenciaDesde,
-              entidad: this.infoSet?.lotteryName || '',
-              precio: 0
-            });
-          }
+          const soldNumbers: number[] = Array.isArray(res.sold_numbers) && res.sold_numbers.length > 0
+            ? res.sold_numbers
+            : Array.from({ length: hasta - desde + 1 }, (_, k) => desde + k);
+          const cantidad = res.count || soldNumbers.length;
+          const nuevasParticipaciones = soldNumbers.map((num: number) => ({
+            numero: num,
+            referencia: referenciaDesde,
+            entidad: this.infoSet?.lotteryName || '',
+            precio: 0
+          }));
           this.participaciones = [...this.participaciones, ...nuevasParticipaciones];
           
           this.guardarVentaRangoEnHistorial(res, desde, hasta, cantidad, paymentMethod);
@@ -308,7 +310,11 @@ export class VentaQRPage implements OnInit {
           this.primeraSetId = null;
           this.ventasService.notifyVentasChanged();
           this.cerrarModalResumen();
-          this.mostrarModalExito = true;
+          if (res.warning_message) {
+            await this.mostrarAlerta('Aviso de rango', res.warning_message);
+          } else {
+            this.mostrarModalExito = true;
+          }
         } else {
           await this.mostrarAlerta('Error', res.message || 'No se pudo registrar la venta del rango.');
         }
@@ -326,8 +332,7 @@ export class VentaQRPage implements OnInit {
     const drawDate = p.draw_date
       ? new Date(p.draw_date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' })
       : '—';
-    const historial = JSON.parse(localStorage.getItem('historial') || '[]');
-    historial.unshift({
+    this.authService.appendLocalHistorial({
       id: Date.now(),
       tipo: 'venta-digital',
       fecha: new Date().toISOString(),
@@ -344,14 +349,12 @@ export class VentaQRPage implements OnInit {
         numeroReferencia: p.reference || referencia.padEnd(19, '0').slice(0, 19),
         imagen: p.image || null
       }
-    });
-    localStorage.setItem('historial', JSON.stringify(historial));
+    }, 'vendedor');
   }
 
   guardarVentaRangoEnHistorial(res: any, desde: number, hasta: number, cantidad: number, formaPagoUsada?: string | null): void {
     const entidad = this.infoSet?.lotteryName || '—';
-    const historial = JSON.parse(localStorage.getItem('historial') || '[]');
-    historial.unshift({
+    this.authService.appendLocalHistorial({
       id: Date.now(),
       tipo: 'venta-digital-rango',
       fecha: new Date().toISOString(),
@@ -363,8 +366,7 @@ export class VentaQRPage implements OnInit {
       setName: this.infoSet?.setName || '',
       lotteryName: this.infoSet?.lotteryName || '',
       importeTotal: 0 // Se calculará si es necesario
-    });
-    localStorage.setItem('historial', JSON.stringify(historial));
+    }, 'vendedor');
   }
 
   cerrarVenta() {
@@ -421,6 +423,10 @@ export class VentaQRPage implements OnInit {
   async registrarVenta() {
     if (!this.formaPago) {
       await this.mostrarAlerta('Atención', 'Por favor selecciona una forma de pago.');
+      return;
+    }
+
+    if (!(await this.spainLocation.requireSpainLocationForAction('registrar ventas'))) {
       return;
     }
 

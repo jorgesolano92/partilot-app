@@ -1,6 +1,7 @@
+import { Location } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController, MenuController, ToastController } from '@ionic/angular';
 import { finalize } from 'rxjs';
 import {
   ApiNotificationRow,
@@ -11,6 +12,8 @@ import {
   normalizeNotificationTipoForUi,
   notificationKindLabel,
 } from '../core/constants/notification-kind.labels';
+import { AuthService } from '../core/services/auth.service';
+import { LegalService } from '../core/services/legal.service';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -41,15 +44,33 @@ export class NotificacionDetallePage implements OnInit {
   loading = true;
   errorMsg = '';
   accionando = false;
+  modalGestionAbierto = false;
+  respondiendoInvitacion = false;
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
+    private location: Location,
+    private menuCtrl: MenuController,
     private inAppNotifications: InAppNotificationsService,
     private ventasService: VentasService,
+    private legalService: LegalService,
+    private authService: AuthService,
     private alertController: AlertController,
     private toastController: ToastController
   ) {}
+
+  abrirMenu(): void {
+    void this.menuCtrl.open('main-menu');
+  }
+
+  volver(): void {
+    if (window.history.length > 1) {
+      this.location.back();
+      return;
+    }
+    void this.router.navigate(['/tabs/notificaciones']);
+  }
 
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
@@ -117,6 +138,22 @@ export class NotificacionDetallePage implements OnInit {
     );
   }
 
+  esInvitacionGestor(): boolean {
+    const n = this.notificacion;
+    return (
+      !!n &&
+      n.tipo === 'manager_invitation' &&
+      (n.actionable === true ||
+        n.assignmentState === 'pending' ||
+        n.assignmentState === 'sent' ||
+        Boolean(n.roleInvitationKey))
+    );
+  }
+
+  esInvitacionRol(): boolean {
+    return this.esInvitacionVendedor() || this.esInvitacionGestor();
+  }
+
   esAsignacionPendiente(): boolean {
     const n = this.notificacion;
     return (
@@ -160,12 +197,121 @@ export class NotificacionDetallePage implements OnInit {
   }
 
   irGestionInvitacion(): void {
+    this.modalGestionAbierto = true;
+  }
+
+  cerrarModalGestion(): void {
+    if (this.respondiendoInvitacion) {
+      return;
+    }
+    this.modalGestionAbierto = false;
+  }
+
+  async aceptarInvitacion(): Promise<void> {
+    await this.ejecutarRespuestaInvitacion('accept');
+  }
+
+  async rechazarInvitacion(): Promise<void> {
+    if (this.respondiendoInvitacion) {
+      return;
+    }
+    const alert = await this.alertController.create({
+      header: 'Rechazar invitación',
+      message: '¿Seguro que deseas rechazar esta invitación?',
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Rechazar',
+          role: 'destructive',
+          handler: () => {
+            void this.ejecutarRespuestaInvitacion('reject');
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  private async ejecutarRespuestaInvitacion(action: 'accept' | 'reject'): Promise<void> {
     const key = this.notificacion?.roleInvitationKey;
-    void this.router.navigate(['/aceptacion-rol'], key ? { queryParams: { key } } : {});
+    if (!key) {
+      this.modalGestionAbierto = false;
+      void this.router.navigate(['/aceptacion-rol']);
+      return;
+    }
+    if (this.respondiendoInvitacion) {
+      return;
+    }
+
+    this.respondiendoInvitacion = true;
+    this.legalService
+      .respondRoleInvitation(key, action)
+      .pipe(finalize(() => (this.respondiendoInvitacion = false)))
+      .subscribe({
+        next: async (res) => {
+          if (!res.success) {
+            const toast = await this.toastController.create({
+              message: res.message || 'No se pudo procesar la invitación.',
+              duration: 2800,
+              color: 'danger',
+              position: 'top',
+            });
+            await toast.present();
+            return;
+          }
+
+          this.modalGestionAbierto = false;
+          if (this.notificacion) {
+            this.notificacion = {
+              ...this.notificacion,
+              actionable: false,
+              assignmentState: action === 'accept' ? 'accepted' : 'rejected',
+            };
+          }
+
+          this.authService.refreshToken().subscribe({
+            next: () => this.finalizarRespuestaInvitacion(key, action),
+            error: () => this.finalizarRespuestaInvitacion(key, action),
+          });
+        },
+        error: async (err) => {
+          const toast = await this.toastController.create({
+            message: err?.error?.message || 'No se pudo procesar la invitación.',
+            duration: 2800,
+            color: 'danger',
+            position: 'top',
+          });
+          await toast.present();
+        },
+      });
+  }
+
+  private async finalizarRespuestaInvitacion(key: string, action: 'accept' | 'reject'): Promise<void> {
+    if (action === 'accept' && key.startsWith('seller-')) {
+      this.authService.activateSellerModeFromSession();
+    } else if (action === 'accept' && key.startsWith('manager-') && this.authService.isManager()) {
+      localStorage.setItem('rolActual', 'gestor');
+      localStorage.setItem('esVendedor', 'false');
+    }
+
+    const toast = await this.toastController.create({
+      message: action === 'accept' ? 'Invitación aceptada correctamente.' : 'Invitación rechazada.',
+      duration: 2400,
+      color: 'success',
+      position: 'top',
+    });
+    await toast.present();
+
+    if (action === 'accept' && key.startsWith('seller-')) {
+      void this.router.navigate(['/tabs/vendedor-tab3']);
+      return;
+    }
+    void this.router.navigate(['/tabs/notificaciones']);
   }
 
   irCondicionesVendedor(): void {
     const key = this.notificacion?.roleInvitationKey;
+    this.modalGestionAbierto = false;
     void this.router.navigate(['/aceptacion-rol'], key ? { queryParams: { key } } : {});
   }
 

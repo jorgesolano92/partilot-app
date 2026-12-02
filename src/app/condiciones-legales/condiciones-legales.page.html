@@ -1,37 +1,30 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button [defaultHref]="authService.getHomeTabHref()"></ion-back-button>
-    </ion-buttons>
-    <ion-title>
-      <div class="header-content">
-        <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-      </div>
-    </ion-title>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content [fullscreen]="true" [scrollY]="false" class="condiciones-content">
+<ion-content [scrollY]="false" class="condiciones-content">
   <div class="condiciones-layout">
-    <div class="condiciones-header">
-      <h1 class="page-title">Información legal</h1>
-      <p class="page-intro">Selecciona un documento para leer el contenido completo.</p>
+    <header class="top-bar">
+      <button type="button" class="back-circle-btn" (click)="goBack()" aria-label="Volver">
+        <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+      </button>
+      <img src="assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+    </header>
 
-      <div class="legal-tabs" *ngIf="documents.length">
-        <button
-          type="button"
-          class="legal-tab"
-          *ngFor="let doc of documents"
-          [class.active]="doc.slug === selectedSlug"
-          (click)="selectDocument(doc.slug)">
-          {{ doc.title }}
-        </button>
+    <div class="legal-tabs" *ngIf="documents.length">
+      <button
+        type="button"
+        class="legal-tab"
+        *ngFor="let doc of documents"
+        [class.active]="doc.slug === selectedSlug"
+        (click)="selectDocument(doc.slug)">
+        {{ doc.title }}
+      </button>
+    </div>
+
+    <div class="legal-sheet">
+      <div class="sheet-header">
+        <span class="material-symbols-rounded sheet-info-icon" aria-hidden="true">info</span>
+        <div class="sheet-titles">
+          <h1 class="page-title">Condiciones Legales</h1>
+          <p class="page-intro">No dejes ninguna duda sin resolver</p>
+        </div>
       </div>
 
       <div class="loading-wrap" *ngIf="loading">
@@ -39,15 +32,16 @@
       </div>
 
       <p class="error-text" *ngIf="!loading && error">{{ error }}</p>
-    </div>
 
-    <div class="iframe-shell" *ngIf="!loading && safeUrl">
-      <iframe
-        class="legal-iframe"
-        [src]="safeUrl"
-        [title]="selectedSlug"
-        referrerpolicy="no-referrer-when-downgrade">
-      </iframe>
+      <div class="iframe-shell" *ngIf="!loading && (safeHtml || safeUrl)">
+        <iframe
+          class="legal-iframe"
+          [attr.srcdoc]="safeHtml"
+          [src]="safeHtml ? null : safeUrl"
+          [title]="selectedSlug"
+          referrerpolicy="no-referrer-when-downgrade">
+        </iframe>
+      </div>
     </div>
   </div>
 </ion-content>

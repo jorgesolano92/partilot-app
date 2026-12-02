@@ -1,23 +1,8 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button [defaultHref]="authService.getHomeTabHref()"></ion-back-button>
-    </ion-buttons>
-    <ion-title></ion-title>
-    <div class="header-content">
-      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-    </div>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-  </ion-toolbar>
-</ion-header>
+<app-sheet-header [showBack]="true" [defaultBackHref]="authService.getHomeTabHref()"></app-sheet-header>
 
-<ion-content [fullscreen]="true" class="loteria-social-content">
-  <div class="loteria-social-container">
+<ion-content class="loteria-social-content app-sheet-content">
+  <div class="loteria-social-container app-sheet-container">
+    <div class="app-sheet-panel">
 
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
       <ion-button
@@ -52,7 +37,6 @@
       </ion-button>
     </div>
 
-    <app-age-responsible-badge></app-age-responsible-badge>
 
     <div class="info-card info-card-web">
       <h2>Lotería Social</h2>
@@ -66,5 +50,6 @@
       <p class="web-note">Se abrirá el navegador del dispositivo. No se procesan pagos dentro de la app.</p>
     </div>
 
+    </div>
   </div>
 </ion-content>

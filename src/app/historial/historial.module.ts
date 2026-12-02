@@ -9,6 +9,7 @@ import { HistorialPageRoutingModule } from './historial-routing.module';
 import { HistorialPage } from './historial.page';
 
 import { ParticipationListFiltersModule } from '../shared/participation-list-filters/participation-list-filters.module';
+import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
@@ -17,6 +18,7 @@ import { ParticipationListFiltersModule } from '../shared/participation-list-fil
     IonicModule,
     HistorialPageRoutingModule,
     ParticipationListFiltersModule,
+    AppSheetHeaderComponent,
   ],
   declarations: [HistorialPage]
 })

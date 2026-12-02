@@ -8,6 +8,7 @@ import { RoleSwitchService } from '../core/services/role-switch.service';
 import { VentasService } from '../core/services/ventas.service';
 import { CarteraService } from '../core/services/cartera.service';
 import { BiometricService } from '../core/services/biometric.service';
+import { SpainLocationService } from '../core/services/spain-location.service';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -71,7 +72,8 @@ export class EscanerPage implements OnInit {
     private ventasService: VentasService,
     private carteraService: CarteraService,
     private biometricService: BiometricService,
-    private roleSwitchService: RoleSwitchService
+    private roleSwitchService: RoleSwitchService,
+    private spainLocation: SpainLocationService
   ) { }
 
   ngOnInit() {
@@ -389,6 +391,9 @@ export class EscanerPage implements OnInit {
       await this.mostrarAlerta('Atención', 'Por favor selecciona una forma de pago.');
       return;
     }
+    if (!(await this.spainLocation.requireSpainLocationForAction('registrar ventas'))) {
+      return;
+    }
     if (this.ventaPendienteTaco) {
       this.registrarVentaTaco();
     } else if (this.ventaPendienteVendedor) {
@@ -448,8 +453,7 @@ export class EscanerPage implements OnInit {
 
   private guardarVentaTacoEnHistorial(t: NonNullable<typeof this.ventaPendienteTaco>, count: number, formaPagoUsada?: string | null): void {
     if (!t) return;
-    const historial = JSON.parse(localStorage.getItem('historial') || '[]');
-    historial.unshift({
+    this.authService.appendLocalHistorial({
       id: Date.now(),
       tipo: 'venta-taco',
       fecha: new Date().toISOString(),
@@ -462,8 +466,7 @@ export class EscanerPage implements OnInit {
         cantidad: count,
         importe_total: t.importe_total
       }
-    });
-    localStorage.setItem('historial', JSON.stringify(historial));
+    }, 'vendedor');
   }
 
   /** Vender una sola participación (flujo escáner vendedor - Tarea 2) */
@@ -738,8 +741,7 @@ export class EscanerPage implements OnInit {
     const drawDate = p.draw_date
       ? new Date(p.draw_date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' })
       : '—';
-    const historial = JSON.parse(localStorage.getItem('historial') || '[]');
-    historial.unshift({
+    this.authService.appendLocalHistorial({
       id: Date.now(),
       tipo: 'venta-digital',
       fecha: new Date().toISOString(),
@@ -756,8 +758,7 @@ export class EscanerPage implements OnInit {
         numeroReferencia: p.reference || referencia.padEnd(19, '0').slice(0, 19),
         imagen: p.image || null
       }
-    });
-    localStorage.setItem('historial', JSON.stringify(historial));
+    }, 'vendedor');
   }
 
   cerrarModalExito() {

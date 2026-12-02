@@ -1,50 +1,54 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button [defaultHref]="authService.getHomeTabHref()"></ion-back-button>
-    </ion-buttons>
-    <ion-title>
-      <div class="header-content">
-        <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+<app-sheet-header [showBack]="true" [defaultBackHref]="authService.getHomeTabHref()"></app-sheet-header>
+
+<ion-content class="preguntas-content app-sheet-content">
+  <div class="preguntas-container app-sheet-container">
+    <div class="app-sheet-panel">
+      <div class="header-section">
+        <h1 class="page-title">
+          <span class="material-symbols-rounded title-icon" aria-hidden="true">help</span>
+          Preguntas Frecuentes
+        </h1>
+        <p class="page-subtitle">Resuelve tus dudas sobre Partilot</p>
       </div>
-    </ion-title>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-  </ion-toolbar>
-</ion-header>
 
-<ion-content [fullscreen]="true" class="preguntas-content">
-  <div class="preguntas-container">
-    <!-- Buscador -->
-    <div class="search-section">
-      <ion-searchbar 
-        [(ngModel)]="terminoBusqueda" 
-        (ionInput)="buscar()"
-        placeholder="Buscar pregunta...">
-      </ion-searchbar>
-    </div>
+      <div class="search-pill">
+        <span class="material-symbols-rounded search-icon" aria-hidden="true">search</span>
+        <input
+          type="text"
+          class="search-input"
+          [(ngModel)]="terminoBusqueda"
+          (input)="buscar()"
+          placeholder="Buscar pregunta..."
+          aria-label="Buscar pregunta" />
+        <button
+          *ngIf="terminoBusqueda"
+          type="button"
+          class="search-clear"
+          (click)="limpiarBusqueda()"
+          aria-label="Limpiar búsqueda">
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
 
-    <!-- Lista de preguntas -->
-    <div class="preguntas-list">
-      <ion-accordion-group *ngFor="let pregunta of preguntasFiltradas; let i = index">
-        <ion-accordion [value]="'pregunta-' + i">
-          <ion-item slot="header">
-            <ion-label>
-              <h3>{{ pregunta.pregunta }}</h3>
-            </ion-label>
-          </ion-item>
-          <div class="respuesta-content" slot="content">
+      <div class="preguntas-list" *ngIf="preguntasFiltradas.length > 0">
+        <div
+          class="faq-card"
+          *ngFor="let pregunta of preguntasFiltradas; let i = index"
+          [class.is-open]="expandedIndex === i">
+          <button type="button" class="faq-trigger" (click)="togglePregunta(i)">
+            <span class="faq-question">{{ pregunta.pregunta }}</span>
+            <span class="faq-chevron" aria-hidden="true">
+              <span class="material-symbols-rounded">expand_more</span>
+            </span>
+          </button>
+          <div class="faq-answer" *ngIf="expandedIndex === i">
             <p>{{ pregunta.respuesta }}</p>
           </div>
-        </ion-accordion>
-      </ion-accordion-group>
-      
+        </div>
+      </div>
+
       <div class="empty-state" *ngIf="preguntasFiltradas.length === 0">
-        <ion-icon name="help-circle-outline" size="large"></ion-icon>
+        <span class="material-symbols-rounded empty-icon" aria-hidden="true">help</span>
         <p>No se encontraron preguntas</p>
       </div>
     </div>

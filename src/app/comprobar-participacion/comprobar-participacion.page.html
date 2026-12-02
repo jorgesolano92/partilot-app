@@ -1,22 +1,8 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-button fill="clear" (click)="goBack()">
-        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-title></ion-title>
-    <div class="header-content">
-      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-    </div>
-    <ion-buttons slot="end">
-      <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<app-sheet-header [showBack]="true" [customBack]="true" (backClick)="goBack()"></app-sheet-header>
 
-<ion-content [fullscreen]="true" class="comprobar-content">
-  <div class="comprobar-container">
+<ion-content class="comprobar-content app-sheet-content">
+  <div class="comprobar-container app-sheet-container">
+    <div class="app-sheet-panel">
     <div class="header-section">
       <h1 class="page-title">
         <ion-icon name="ticket-outline" class="title-icon"></ion-icon>
@@ -190,6 +176,7 @@
       <ion-button expand="block" class="btn-outline" (click)="nuevaConsulta()">
         Comprobar otra participación
       </ion-button>
+    </div>
     </div>
   </div>
 </ion-content>

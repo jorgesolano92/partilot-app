@@ -1,6 +1,21 @@
-<ion-content [fullscreen]="true" class="splash-content">
-  <div class="splash-wrap">
-    <img src="assets/splash.svg" alt="PARTILOT" class="splash-logo">
-    <ion-spinner name="crescent" class="splash-spinner"></ion-spinner>
+<ion-content [fullscreen]="true" class="splash-content" [scrollY]="false">
+  <div class="splash-screen">
+    <div class="splash-wrap">
+      <img src="assets/splash.svg" alt="PARTILOT" class="splash-logo">
+      <ion-spinner
+        name="lines"
+        class="splash-spinner"
+        [class.fade-out]="!showSpinner"
+      ></ion-spinner>
+    </div>
+
+    <div class="welcome-actions" [class.fade-in]="showWelcomeButtons">
+      <button type="button" class="btn-welcome btn-accede" (click)="goToLogin()">
+        Accede
+      </button>
+      <button type="button" class="btn-welcome btn-registrate" (click)="goToRegister()">
+        Regístrate
+      </button>
+    </div>
   </div>
 </ion-content>

@@ -1,42 +1,43 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title></ion-title>
-    <div class="header-content">
+<ion-header class="ion-no-border">
+  <ion-toolbar class="home-toolbar">
+    <div class="home-header-row">
       <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+      <div class="header-actions">
+        <button type="button" class="header-icon-btn" routerLink="/tabs/notificaciones" aria-label="Notificaciones">
+          <span class="material-symbols-rounded" aria-hidden="true">notifications</span>
+        </button>
+        <button type="button" class="header-icon-btn" (click)="abrirMenu()" aria-label="Abrir menú">
+          <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+        </button>
+      </div>
     </div>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" class="home-content">
+<ion-content class="home-content">
   <div class="home-container">
-    
+
     <!-- Selector de rol (Usuario/Vendedor/Gestor) - solo opciones permitidas -->
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
-      <ion-button 
+      <ion-button
         *ngIf="authService.canCliente()"
-        class="rol-button active" 
+        class="rol-button active"
         fill="clear"
         [disabled]="true">
         <ion-icon name="person-outline" slot="start"></ion-icon>
         Usuario
       </ion-button>
-      <ion-button 
+      <ion-button
         *ngIf="authService.canViewVendedor()"
-        class="rol-button" 
+        class="rol-button"
         fill="clear"
         (click)="cambiarAVendedor()">
         <ion-icon name="bag-outline" slot="start"></ion-icon>
         Colaborador
       </ion-button>
-      <ion-button 
+      <ion-button
         *ngIf="authService.canManager()"
-        class="rol-button" 
+        class="rol-button"
         fill="clear"
         (click)="cambiarAGestor()">
         <ion-icon name="people-outline" slot="start"></ion-icon>
@@ -44,18 +45,16 @@
       </ion-button>
     </div>
 
-    <app-age-responsible-badge></app-age-responsible-badge>
-
     <!-- Bloque: ¿Primera vez aquí? -->
     <div class="home-block tutorial-block" (click)="verTutoriales()">
       <div class="block-content">
         <img src="/assets/images/play.png" alt="Tutoriales" class="block-image-large">
-        <h4 style="margin:0; font-weight: 700;">¿Primera vez aqui?</h4>
-        <p class="block-text">Mira nuestros tutoriales <br> y descubre lo que tiene <b>PARTILOT</b> para ti</p>
+        <h2 class="tutorial-title">¿Primera vez aquí?</h2>
+        <p class="block-text">Mira nuestros tutoriales<br>y descubre lo que tiene <b>PARTILOT</b> para ti</p>
       </div>
     </div>
 
-    <!-- Bloque: Cartera y Escaner (dos columnas) -->
+    <!-- Bloque: Cartera y Escáner (dos columnas) -->
     <div class="home-blocks-row">
       <div class="home-block cartera-block" (click)="irACartera()">
         <div class="block-content">
@@ -69,24 +68,24 @@
 
       <div class="home-block escaner-block" (click)="irAEscaner()">
         <div class="block-content">
-          <h3 class="block-title">Escaner</h3>
+          <h3 class="block-title">Escáner</h3>
           <p class="block-description">Comprueba si hay premio en tus participaciones</p>
           <div class="block-illustration">
-            <img src="/assets/images/escaner.png" alt="Escaner" class="illustration-image">
+            <img src="/assets/images/escaner.png" alt="Escáner" class="illustration-image">
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Bloque: Loteria Social -->
+    <!-- Bloque: Lotería Social -->
     <div class="home-block loteria-social-block" (click)="irALoteriaSocial()">
       <div class="block-content">
         <div class="block-text-content">
-          <h3 class="block-title">Loteria Social</h3>
-          <p class="block-description">Participaciones de entidades colaboradoras desde la web. Pulsa para abrir «Juega aquí».</p>
+          <h3 class="block-title">Lotería Social</h3>
+          <p class="block-description">Adquiere participaciones de nuestras entidades colaboradoras de toda España.</p>
         </div>
         <div class="block-illustration-right">
-          <img src="/assets/images/loteria_social.png" alt="Loteria Social" class="illustration-image-large">
+          <img src="/assets/images/loteria_social.png" alt="Lotería Social" class="illustration-image-large">
         </div>
       </div>
     </div>

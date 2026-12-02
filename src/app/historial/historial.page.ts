@@ -2,16 +2,19 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { VentasService } from '../core/services/ventas.service';
-import { Subscription } from 'rxjs';
+import { EMPTY, Observable, Subject, Subscription } from 'rxjs';
+import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { CarteraService } from '../core/services/cartera.service';
 import { AuthService } from '../core/services/auth.service';
 import { RoleSwitchService } from '../core/services/role-switch.service';
+import { AppWarmupService } from '../core/services/app-warmup.service';
 import { environment } from '../../environments/environment';
 import { Capacitor } from '@capacitor/core';
 import {
   defaultListQuery,
   ParticipationListMeta,
   ParticipationListQuery,
+  toIsoDate,
 } from '../core/models/list-pagination.model';
 import { refreshWithLoadingWatch } from '../core/utils/ion-refresher.util';
 
@@ -25,15 +28,31 @@ export class HistorialPage implements OnInit, OnDestroy {
 
   historial: any[] = [];
   private ventasChangedSub?: Subscription;
+  private readonly loadTrigger$ = new Subject<void>();
+  private readonly destroy$ = new Subject<void>();
   rolActual: 'usuario' | 'vendedor' | 'gestor' = 'usuario';
   loadingHistorial = false;
+  loadingMore = false;
   errorHistorial: string | null = null;
   itemExpandido: string | number | null = null; // ID del item expandido (string para API: 'd-1', 'r-1')
   notifyAutoEnabled = false;
   buyerNotifyChannel: 'sms' | 'manual' = 'manual';
   enviandoNotificacion = false;
-  listQuery: ParticipationListQuery = defaultListQuery(false);
+  listQuery: ParticipationListQuery = this.buildHistorialListQuery();
   listMeta: ParticipationListMeta | null = null;
+  filtrosAbiertos = false;
+  tipoFiltroActivo: string = 'todos';
+
+  private buildHistorialListQuery(): ParticipationListQuery {
+    const base = defaultListQuery(false);
+    const from = new Date();
+    from.setMonth(from.getMonth() - 12);
+    return {
+      ...base,
+      per_page: 50,
+      date_from: toIsoDate(from),
+    };
+  }
 
   constructor(
     private router: Router,
@@ -41,16 +60,93 @@ export class HistorialPage implements OnInit, OnDestroy {
     private carteraService: CarteraService,
     public authService: AuthService,
     private alertController: AlertController,
-    private roleSwitchService: RoleSwitchService
+    private roleSwitchService: RoleSwitchService,
+    private appWarmup: AppWarmupService
   ) { }
 
   ngOnInit() {
     this.detectarRol();
-    this.loadHistorial();
-    this.ventasChangedSub = this.ventasService.getVentasChanged().subscribe(() => this.loadHistorial());
+
+    this.loadTrigger$
+      .pipe(
+        switchMap(() => {
+          if (this.rolActual === 'vendedor') {
+            this.loadingHistorial = true;
+            return this.ventasService.getHistorial(this.listQuery).pipe(
+              catchError(() => {
+                this.loadingHistorial = false;
+                this.errorHistorial =
+                  'No se pudo cargar el historial. Comprueba la conexión. El historial de entregas está en el servidor, no en este dispositivo.';
+                this.historial = [];
+                this.listMeta = null;
+                return EMPTY;
+              })
+            );
+          }
+
+          if (this.rolActual === 'usuario') {
+            if (this.historial.length === 0) {
+              const warmup = this.appWarmup.getCachedHistorial();
+              if (warmup && warmup.length > 0) {
+                this.historial = warmup;
+              }
+            }
+            this.loadingHistorial = this.historial.length === 0;
+            return this.carteraService.getHistorial(this.listQuery).pipe(
+              catchError(() => {
+                this.loadingHistorial = false;
+                this.errorHistorial = 'No se pudo cargar el historial. Comprueba la conexión.';
+                this.cargarHistorialDesdeLocalStorage();
+                return EMPTY;
+              })
+            );
+          }
+
+          this.cargarHistorialDesdeLocalStorage();
+          return EMPTY;
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((res: any) => {
+        this.loadingHistorial = false;
+        if (this.rolActual === 'vendedor') {
+          if (res?.success && Array.isArray(res.historial)) {
+            this.applyBuyerNotifyConfig(res);
+            this.historial = this.normalizarFormaPagoEnHistorial(res.historial).sort(
+              (a: any, b: any) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
+            );
+            this.listMeta = res.meta ?? null;
+            return;
+          }
+          this.errorHistorial = 'No se pudo cargar el historial desde el servidor.';
+          this.historial = [];
+          this.listMeta = null;
+          return;
+        }
+
+        if (this.rolActual === 'usuario') {
+          if (res?.success && Array.isArray(res.historial)) {
+            this.historial = res.historial.sort(
+              (a: any, b: any) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
+            );
+            this.listMeta = res.meta ?? null;
+            this.authService.setLocalHistorial(this.historial, 'usuario');
+            return;
+          }
+          this.errorHistorial = 'No se pudo cargar el historial desde el servidor.';
+          this.cargarHistorialDesdeLocalStorage();
+        }
+      });
+
+    this.ventasChangedSub = this.ventasService
+      .getVentasChanged()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.loadHistorial());
   }
 
   ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
     this.ventasChangedSub?.unsubscribe();
   }
 
@@ -60,7 +156,7 @@ export class HistorialPage implements OnInit, OnDestroy {
   }
 
   handleRefresh(event: CustomEvent): void {
-    refreshWithLoadingWatch(event, () => this.loadingHistorial, () => this.loadHistorial());
+    refreshWithLoadingWatch(event, () => this.loadingHistorial, () => this.loadHistorial(true));
   }
 
   detectarRol() {
@@ -104,75 +200,127 @@ export class HistorialPage implements OnInit, OnDestroy {
     });
   }
 
-  /** Para usuario: digitalizaciones, ventas digitales, regalos, cobros y donaciones. */
-  get historialParaLista(): any[] {
+  /** Para usuario: digitalizaciones, ventas digitales, regalos, cobros, donaciones y códigos de recarga. */
+  private get historialBaseRol(): any[] {
     if (this.rolActual === 'usuario') {
       return this.historial.filter((i: any) =>
-        ['digitalizacion', 'venta_digital_recibida', 'regalo', 'cobro', 'donacion'].includes(i.tipo)
-        || (i.tipo === 'regalo' && (i.direccion === 'recibido' || i.direccion === 'enviado'))
+        ['digitalizacion', 'venta_digital_recibida', 'regalo', 'recibido-regalo', 'cobro', 'donacion', 'codigo', 'codigo-recarga'].includes(i.tipo)
       );
     }
     return this.historial;
   }
 
-  loadHistorial() {
+  get tiposDisponiblesFiltro(): Array<{ tipo: string; label: string }> {
+    const seen = new Set<string>();
+    const options: Array<{ tipo: string; label: string }> = [];
+    for (const item of this.historialBaseRol) {
+      const t = item?.tipo;
+      if (!t || seen.has(t)) continue;
+      seen.add(t);
+      options.push({ tipo: t, label: this.getTituloTipo(t, item) });
+    }
+    return options;
+  }
+
+  get tipoFiltroLabel(): string | null {
+    if (this.tipoFiltroActivo === 'todos') return null;
+    const found = this.tiposDisponiblesFiltro.find((o) => o.tipo === this.tipoFiltroActivo);
+    return found?.label ?? null;
+  }
+
+  toggleFiltros(): void {
+    this.filtrosAbiertos = !this.filtrosAbiertos;
+  }
+
+  seleccionarTipoFiltro(tipo: string): void {
+    this.tipoFiltroActivo = tipo;
+    this.filtrosAbiertos = false;
+  }
+
+  get historialParaLista(): any[] {
+    const base = this.historialBaseRol;
+    if (this.tipoFiltroActivo === 'todos') {
+      return base;
+    }
+    return base.filter((i: any) => i.tipo === this.tipoFiltroActivo);
+  }
+
+  loadHistorial(forceFull = false) {
     this.errorHistorial = null;
+    this.listQuery = { ...this.listQuery, page: 1 };
 
-    // Como vendedor: cargar historial desde la API Partilot
-    if (this.rolActual === 'vendedor') {
-      this.loadingHistorial = true;
-      this.ventasService.getHistorial(this.listQuery).subscribe({
-        next: (res) => {
-          this.loadingHistorial = false;
-          if (res.success && Array.isArray(res.historial)) {
-            this.applyBuyerNotifyConfig(res);
-            this.historial = this.normalizarFormaPagoEnHistorial(res.historial).sort(
-              (a: any, b: any) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
-            );
-            this.listMeta = res.meta ?? null;
-            return;
-          }
-          this.errorHistorial = 'No se pudo cargar el historial desde el servidor.';
-          this.historial = [];
-          this.listMeta = null;
-        },
-        error: () => {
-          this.loadingHistorial = false;
-          this.errorHistorial =
-            'No se pudo cargar el historial. Comprueba la conexión. El historial de entregas está en el servidor, no en este dispositivo.';
-          this.historial = [];
-          this.listMeta = null;
+    if (!forceFull && this.rolActual === 'usuario') {
+      const warmup = this.appWarmup.getCachedHistorial();
+      if (warmup) {
+        if (this.historial.length === 0 && warmup.length > 0) {
+          this.historial = warmup;
         }
-      });
+        this.loadingHistorial = false;
+        void this.appWarmup.syncSection('historial').then((res) => {
+          if (res.changed && Array.isArray(res.data)) {
+            this.historial = res.data;
+          }
+        });
+        return;
+      }
+    }
+
+    this.loadTrigger$.next();
+  }
+
+  get hasMorePages(): boolean {
+    if (!this.listMeta) return false;
+    return this.listMeta.page < this.listMeta.last_page;
+  }
+
+  onPanelScroll(event: Event): void {
+    const el = event.target as HTMLElement | null;
+    if (!el || !this.hasMorePages || this.loadingHistorial || this.loadingMore) {
+      return;
+    }
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
+      this.cargarMasHistorial();
+    }
+  }
+
+  cargarMasHistorial(): void {
+    if (!this.hasMorePages || this.loadingMore || this.loadingHistorial) {
+      return;
+    }
+    if (this.rolActual !== 'vendedor' && this.rolActual !== 'usuario') {
       return;
     }
 
-    // Como usuario: cargar historial desde API (digitalizaciones, regalos; cobros pendiente)
-    if (this.rolActual === 'usuario') {
-      this.loadingHistorial = true;
-      this.carteraService.getHistorial(this.listQuery).subscribe({
-        next: (res) => {
-          this.loadingHistorial = false;
-          if (res.success && Array.isArray(res.historial)) {
-            this.historial = res.historial.sort((a: any, b: any) =>
-              new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
-            );
-            this.listMeta = res.meta ?? null;
-            return;
-          }
-          this.cargarHistorialDesdeLocalStorage();
-        },
-        error: () => {
-          this.loadingHistorial = false;
-          this.errorHistorial = 'No se pudo cargar el historial. Comprueba la conexión.';
-          this.cargarHistorialDesdeLocalStorage();
-        }
-      });
-      return;
-    }
+    const nextPage = (this.listMeta?.page ?? 1) + 1;
+    const nextQuery = { ...this.listQuery, page: nextPage };
+    this.loadingMore = true;
 
-    // Gestor: solo localStorage
-    this.cargarHistorialDesdeLocalStorage();
+    const req$: Observable<any> =
+      this.rolActual === 'vendedor'
+        ? this.ventasService.getHistorial(nextQuery)
+        : this.carteraService.getHistorial(nextQuery);
+
+    req$.pipe(takeUntil(this.destroy$)).subscribe({
+      next: (res: any) => {
+        this.loadingMore = false;
+        if (res?.success && Array.isArray(res.historial)) {
+          const incoming =
+            this.rolActual === 'vendedor'
+              ? this.normalizarFormaPagoEnHistorial(res.historial)
+              : res.historial;
+          const seen = new Set(this.historial.map((x: any) => x.id));
+          const merged = [...this.historial, ...incoming.filter((x: any) => !seen.has(x.id))];
+          this.historial = merged.sort(
+            (a: any, b: any) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
+          );
+          this.listMeta = res.meta ?? this.listMeta;
+          this.listQuery = nextQuery;
+        }
+      },
+      error: () => {
+        this.loadingMore = false;
+      },
+    });
   }
 
   onListFiltersApply(): void {
@@ -181,129 +329,23 @@ export class HistorialPage implements OnInit, OnDestroy {
       page: 1,
       per_page: Number(this.listQuery.per_page) || 20,
     };
-    this.loadHistorial();
+    this.loadHistorial(true);
   }
 
   onListPageChange(page: number): void {
     this.listQuery = { ...this.listQuery, page };
-    this.loadHistorial();
+    this.loadHistorial(true);
   }
 
   private cargarHistorialDesdeLocalStorage() {
     try {
-      const historialGuardado = JSON.parse(localStorage.getItem('historial') || '[]');
-      
+      const historialGuardado = this.authService.getLocalHistorial(this.rolActual);
       if (historialGuardado.length > 0) {
         this.historial = this.normalizarFormaPagoEnHistorial(historialGuardado).sort((a: any, b: any) => {
           return new Date(b.fecha).getTime() - new Date(a.fecha).getTime();
         });
       } else {
-        // Datos de ejemplo basados en el diseño
-        this.historial = [
-          {
-            id: 0,
-            tipo: 'venta',
-            fecha: new Date('2025-09-02T16:45:00').toISOString(),
-            formaPago: 'efectivo',
-            descripcion: 'Participación CSIF-Rioja',
-            participacion: {
-              entidad: 'CSIF-Rioja',
-              numero: '40083',
-              fechaSorteo: '22/12/25',
-              importeJugado: 5.00,
-              donativo: 1.00,
-              importeTotal: 6.00,
-              numeroParticipacion: '1/0001',
-              numeroReferencia: '0000000000000000000',
-              imagen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
-            }
-          },
-          {
-            id: 1,
-            tipo: 'digitalizacion',
-            fecha: new Date('2025-11-10').toISOString(),
-            participacion: {
-              entidad: 'CSIF-Rioja',
-              numero: '40083',
-              fechaSorteo: '22/12/25',
-              importeJugado: 5.00,
-              donativo: 1.00,
-              importeTotal: 6.00,
-              numeroParticipacion: '1/0001',
-              numeroReferencia: '0000000000000000000',
-              imagen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
-            },
-            descripcion: 'Participación digitalizada'
-          },
-          {
-            id: 2,
-            tipo: 'regalo',
-            fecha: new Date('2025-11-09').toISOString(),
-            participacion: {
-              entidad: 'CSIF-Rioja',
-              numero: '40083',
-              fechaSorteo: '22/12/25',
-              importeJugado: 5.00,
-              donativo: 1.00,
-              importeTotal: 6.00,
-              imagen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
-            },
-            emailDestinatario: 'jorgeruizortega@example.es',
-            descripcion: 'Participación regalada'
-          },
-          {
-            id: 3,
-            tipo: 'recibido-regalo',
-            fecha: new Date('2025-11-08').toISOString(),
-            participacion: {
-              entidad: 'CSIF-Rioja',
-              numero: '40083',
-              fechaSorteo: '22/12/25',
-              importeTotal: 6.00
-            },
-            emailRemitente: 'amigo@example.es',
-            descripcion: 'Regalo recibido'
-          },
-          {
-            id: 4,
-            tipo: 'cobro',
-            fecha: new Date('2025-11-07').toISOString(),
-            importeTotal: 25.00,
-            participaciones: [
-              {
-                entidad: 'CSIF-Rioja',
-                numero: '40083',
-                importeTotal: 25.00
-              }
-            ],
-            descripcion: 'Cobro de participaciones'
-          },
-          {
-            id: 5,
-            tipo: 'donacion',
-            fecha: new Date('2025-11-06').toISOString(),
-            importeDonacion: 25.00,
-            descripcion: 'Donación realizada'
-          },
-          {
-            id: 6,
-            tipo: 'codigo-recarga',
-            fecha: new Date('2025-11-05').toISOString(),
-            codigoRecarga: 'BA0858695',
-            importeCodigo: 25.00,
-            participacion: {
-              entidad: 'CSIF-Rioja',
-              numero: '40083',
-              fechaSorteo: '22/12/25',
-              importeJugado: 5.00,
-              donativo: 1.00,
-              importeTotal: 6.00,
-              imagen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
-            },
-            descripcion: 'Código de recarga generado'
-          }
-        ];
-        localStorage.setItem('historial', JSON.stringify(this.historial));
+        this.historial = [];
       }
     } catch (error) {
       console.error('Error cargando historial:', error);
@@ -317,12 +359,12 @@ export class HistorialPage implements OnInit, OnDestroy {
       'venta-digital': 'phone-portrait-outline',
       'venta_digital_recibida': 'phone-portrait-outline',
       'digitalizacion': 'qr-code-outline',
-      'regalo': 'arrow-down-outline',
-      'recibido-regalo': 'gift-outline',
-      'cobro': 'camera-outline',
+      'regalo': 'paper-plane-outline',
+      'recibido-regalo': 'mail-unread-outline',
+      'cobro': 'cash-outline',
       'donacion': 'heart-outline',
-      'codigo-recarga': 'document-text-outline',
-      'codigo': 'document-text-outline'
+      'codigo-recarga': 'keypad-outline',
+      'codigo': 'keypad-outline'
     };
     return iconos[tipo] || 'document-outline';
   }
@@ -677,16 +719,41 @@ export class HistorialPage implements OnInit, OnDestroy {
     const titulos: { [key: string]: string } = {
       'venta': 'Entrega',
       'venta-digital': 'Entrega digital',
-      'venta_digital_recibida': 'Participaciones digitales recibidas',
+      'venta_digital_recibida': 'Digital',
       'digitalizacion': 'Digitalización',
-      'regalo': 'Envio Regalo',
+      'regalo': 'Envío Regalo',
       'recibido-regalo': 'Recibido Regalo',
       'cobro': 'Cobro',
-      'donacion': 'Donacion',
+      'donacion': 'Donación',
       'codigo-recarga': 'Código de Recarga',
       'codigo': 'Código de Recarga'
     };
     return titulos[tipo] || 'Acción';
+  }
+
+  getImporteCabeceraUsuario(item: any): number | null {
+    if (!item) return null;
+    if (!['cobro', 'donacion', 'codigo', 'codigo-recarga'].includes(item.tipo)) {
+      return null;
+    }
+    const raw = item.importeTotal ?? item.importeDonacion ?? item.importeCodigo;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
+
+  abrirWebRecarga(url?: string | null): void {
+    const raw = (url || 'web.elbuholotero.es').trim();
+    const target = raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`;
+    window.open(target, '_blank', 'noopener');
+  }
+
+  formatearFechaCorta(fecha: string): string {
+    const date = new Date(fecha);
+    if (Number.isNaN(date.getTime())) return '—';
+    const dia = date.getDate().toString().padStart(2, '0');
+    const mes = (date.getMonth() + 1).toString().padStart(2, '0');
+    const anio = date.getFullYear().toString().slice(-2);
+    return `${dia}/${mes}/${anio}`;
   }
 
   getColorTipo(tipo: string): string {
@@ -723,18 +790,41 @@ export class HistorialPage implements OnInit, OnDestroy {
     return parseFloat(p?.donativo) || 0;
   }
 
-  /** Descripción para la lista: ej. "Participación CSIF-Rioja" */
+  /** Descripción para la lista: "Participación Entidad" o "[4] Participaciones Entidad" cuando count >= 2. */
   getDescripcion(item: any): string {
-    if (item.descripcion) return item.descripcion;
-    const entidad = item.participacion?.entidad || item.entidad;
+    let entidad: string =
+      item?.participacion?.entidad ||
+      item?.participaciones?.[0]?.entidad ||
+      item?.entidad ||
+      '';
+
+    if (!entidad && typeof item?.descripcion === 'string' && item.descripcion.includes(' - ')) {
+      entidad = item.descripcion.split(' - ').slice(1).join(' - ').trim();
+    }
+
     const contacto =
-      item.masked_buyer_contact || item.participacion?.clienteContactoEnmascarado;
-    if (item.tipo === 'venta-digital' && this.esVentaDigitalPendiente(item)) {
+      item?.masked_buyer_contact || item?.participacion?.clienteContactoEnmascarado;
+    if (item?.tipo === 'venta-digital' && this.esVentaDigitalPendiente(item)) {
       const base = entidad ? `Entrega digital ${entidad}` : 'Entrega digital';
       return contacto ? `${base} · ${contacto}` : `${base} · Pendiente de registro`;
     }
-    if (entidad) return `Participación ${entidad}`;
-    return 'Participación';
+
+    let count = 1;
+    if (Array.isArray(item?.participaciones) && item.participaciones.length > 0) {
+      count = item.participaciones.length;
+    } else if (item?.quantity != null && Number(item.quantity) > 0) {
+      count = Number(item.quantity);
+    } else if (typeof item?.descripcion === 'string') {
+      const m = item.descripcion.match(/(\d+)\s+participaci/i);
+      if (m) {
+        count = parseInt(m[1], 10) || 1;
+      }
+    }
+
+    if (count >= 2) {
+      return entidad ? `[${count}] Participaciones ${entidad}` : `[${count}] Participaciones`;
+    }
+    return entidad ? `Participación ${entidad}` : 'Participación';
   }
 
   /** Fecha y hora para la cabecera del listado: "02/09/25 - 16:45h" */
@@ -773,12 +863,14 @@ export class HistorialPage implements OnInit, OnDestroy {
   }
 
   getFormaPagoTexto(forma: string | null | undefined): string {
-    if (!forma || forma === 'null' || forma === 'undefined') return 'Efectivo';
+    if (!forma || forma === 'null' || forma === 'undefined') return 'No especificado';
     const map: { [key: string]: string } = {
       'efectivo': 'Efectivo',
       'bizum': 'Bizum',
       'transferencia': 'Transferencia',
-      'omitir': 'Omitir'
+      'omitir': 'Omitir',
+      'otro': 'Otro',
+      'desconocido': 'No especificado'
     };
     return map[forma.toLowerCase()] || forma;
   }

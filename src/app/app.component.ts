@@ -8,6 +8,7 @@ import { PushNotificationsService } from './core/services/push-notifications.ser
 import { SpainLocationService, SpainLocationState } from './core/services/spain-location.service';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { App } from '@capacitor/app';
+import { Keyboard } from '@capacitor/keyboard';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { environment } from '../environments/environment';
 import {
@@ -28,9 +29,12 @@ export class AppComponent implements OnInit, OnDestroy {
   userEmail: string = '';
   userImage: string | null = null;
   geoState: SpainLocationState = 'checking';
+  private geoCheckedOnce = false;
 
   private appStateListener: PluginListenerHandle | null = null;
   private appUrlOpenListener: PluginListenerHandle | null = null;
+  private keyboardListeners: PluginListenerHandle[] = [];
+  private initialViewportHeight = typeof window !== 'undefined' ? window.innerHeight : 0;
 
   constructor(
     private menuController: MenuController,
@@ -47,11 +51,50 @@ export class AppComponent implements OnInit, OnDestroy {
       this.currentRoute = event.url;
       this.detectarRol();
       this.actualizarUsuario();
+      this.evaluarUbicacionSiCorresponde();
     });
   }
 
   get geoBlockVisible(): boolean {
-    return this.geoState !== 'allowed';
+    if (!this.authService.isLoggedIn() || this.geoState === 'allowed') {
+      return false;
+    }
+    const path = (this.currentRoute || this.router.url || '').split('?')[0];
+    if (this.esRutaExentaUbicacion(path)) {
+      return false;
+    }
+    return true;
+  }
+
+  private esRutaExentaUbicacion(path: string): boolean {
+    const p = path || '';
+    return (
+      p === '' ||
+      p === '/' ||
+      p.startsWith('/login') ||
+      p.startsWith('/registro') ||
+      p.startsWith('/recuperar-contrasena') ||
+      p.startsWith('/restablecer-contrasena') ||
+      p.startsWith('/condiciones-legales') ||
+      p.startsWith('/tabs/condiciones-legales') ||
+      p.startsWith('/documento-legal') ||
+      p.startsWith('/biometric-unlock') ||
+      p.startsWith('/biometric-setup') ||
+      p.startsWith('/aceptacion-rol') ||
+      p.startsWith('/juego-responsable') ||
+      p.startsWith('/tabs/juego-responsable')
+    );
+  }
+
+  private evaluarUbicacionSiCorresponde(): void {
+    const path = (this.currentRoute || this.router.url || '').split('?')[0];
+    if (!this.authService.isLoggedIn() || this.esRutaExentaUbicacion(path)) {
+      return;
+    }
+    if (!this.geoCheckedOnce || (this.geoState !== 'allowed' && this.geoState !== 'checking')) {
+      this.geoCheckedOnce = true;
+      void this.reintentarUbicacion();
+    }
   }
 
   async ngOnInit() {
@@ -60,10 +103,11 @@ export class AppComponent implements OnInit, OnDestroy {
     await this.inicializarStatusBar();
     await this.registrarListenerEstadoApp();
     await this.registrarDeepLinks();
-    await this.reintentarUbicacion();
+    await this.registrarListenersTeclado();
+    this.evaluarUbicacionSiCorresponde();
     try {
       await this.pushNotificationsService.initialize();
-      this.pushNotificationsService.syncTokenWithBackend();
+      this.pushNotificationsService.syncTokenWithBackend().subscribe();
     } catch (e) {
       console.warn('Push notifications init:', e);
     }
@@ -79,6 +123,44 @@ export class AppComponent implements OnInit, OnDestroy {
     this.appStateListener = null;
     void this.appUrlOpenListener?.remove();
     this.appUrlOpenListener = null;
+    for (const l of this.keyboardListeners) {
+      void l.remove();
+    }
+    this.keyboardListeners = [];
+    document.body.classList.remove('keyboard-open');
+  }
+
+  private async registrarListenersTeclado(): Promise<void> {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const showL = await Keyboard.addListener('keyboardWillShow', () => {
+          document.body.classList.add('keyboard-open');
+        });
+        const didShowL = await Keyboard.addListener('keyboardDidShow', () => {
+          document.body.classList.add('keyboard-open');
+        });
+        const hideL = await Keyboard.addListener('keyboardWillHide', () => {
+          document.body.classList.remove('keyboard-open');
+        });
+        const didHideL = await Keyboard.addListener('keyboardDidHide', () => {
+          document.body.classList.remove('keyboard-open');
+        });
+        this.keyboardListeners.push(showL, didShowL, hideL, didHideL);
+      } catch {
+        // Fallback por viewport abajo
+      }
+    }
+
+    if (typeof window !== 'undefined' && window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        const currentH = window.visualViewport?.height ?? window.innerHeight;
+        if (this.initialViewportHeight > 0 && currentH < this.initialViewportHeight * 0.78) {
+          document.body.classList.add('keyboard-open');
+        } else if (this.initialViewportHeight > 0 && currentH >= this.initialViewportHeight * 0.9) {
+          document.body.classList.remove('keyboard-open');
+        }
+      });
+    }
   }
 
   /** Al pasar a segundo plano se invalida el desbloqueo biométrico; al volver se exige de nuevo si aplica. */
@@ -92,6 +174,10 @@ export class AppComponent implements OnInit, OnDestroy {
           }
         } else {
           this.redirigirABiometricaSiCorresponde();
+          const path = (this.currentRoute || this.router.url || '').split('?')[0];
+          if (this.authService.isLoggedIn() && !this.esRutaExentaUbicacion(path)) {
+            void this.reintentarUbicacion();
+          }
         }
       });
     } catch (e) {
@@ -163,7 +249,7 @@ export class AppComponent implements OnInit, OnDestroy {
     try {
       await StatusBar.setOverlaysWebView({ overlay: false });
       await StatusBar.setStyle({ style: Style.Light });
-      await StatusBar.setBackgroundColor({ color: '#ffffff' });
+      await StatusBar.setBackgroundColor({ color: '#f5f5f5' });
     } catch (e) {
       console.warn('StatusBar no disponible:', e);
     }
@@ -180,14 +266,18 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Nombre para el menú: nombre + primer apellido (si existe). */
-  private obtenerNombreCompleto(user: { name?: string; last_name?: string; last_name2?: string; nombre?: string; apellido?: string }): string {
+  /** Nombre para el menú: nombre + primer apellido; si solo viene el prefijo del email autogenerado, muestra 'Usuario'. */
+  private obtenerNombreCompleto(user: { name?: string; last_name?: string; last_name2?: string; nombre?: string; apellido?: string; email?: string }): string {
     const nombre = (user.name || user.nombre || '').trim();
     const primerApellido = (user.last_name || user.apellido || '').trim();
     if (primerApellido) {
       return `${nombre} ${primerApellido}`.trim();
     }
-    return nombre || 'Usuario';
+    const emailPrefix = (user.email || '').split('@')[0].trim().toLowerCase();
+    if (!nombre || (emailPrefix && nombre.toLowerCase() === emailPrefix)) {
+      return 'Usuario';
+    }
+    return nombre;
   }
 
   /** URL de la imagen del usuario (desde API). Las imágenes de usuario se sirven desde storage. */
@@ -207,13 +297,13 @@ export class AppComponent implements OnInit, OnDestroy {
     event.preventDefault();
     event.stopPropagation();
     this.menuController.close('main-menu');
-    this.authService.logout().subscribe(() => {});
+    this.authService.logout().subscribe(() => { });
   }
 
   detectarRol() {
     const rolGuardado = localStorage.getItem('rolActual');
     const esVendedorStr = localStorage.getItem('esVendedor');
-    
+
     if (rolGuardado) {
       this.rolActual = rolGuardado as 'usuario' | 'vendedor' | 'gestor';
     } else if (esVendedorStr === 'true') {

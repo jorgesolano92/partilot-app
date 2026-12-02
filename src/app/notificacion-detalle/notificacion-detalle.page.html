@@ -1,126 +1,165 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/notificaciones"></ion-back-button>
-    </ion-buttons>
-    <ion-title></ion-title>
-    <div class="header-content">
+<ion-header class="ion-no-border">
+  <ion-toolbar class="detalle-toolbar">
+    <div class="detalle-header-row">
+      <button type="button" class="back-circle-btn" (click)="volver()" aria-label="Volver">
+        <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+      </button>
       <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+      <div class="header-actions">
+        <button type="button" class="header-icon-btn" routerLink="/tabs/notificaciones" aria-label="Notificaciones">
+          <span class="material-symbols-rounded" aria-hidden="true">notifications</span>
+        </button>
+        <button type="button" class="header-icon-btn" (click)="abrirMenu()" aria-label="Abrir menú">
+          <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+        </button>
+      </div>
     </div>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" class="detalle-content">
-  <div class="detalle-wrap" *ngIf="notificacion && !loading">
-    <!-- Invitación vendedor (captura 4) -->
-    <div class="detalle-card figma-card invitacion-card" *ngIf="esInvitacionVendedor()">
-      <div class="invitacion-top-row">
-        <div class="entity-avatar" [class.no-img]="!notificacion.entity_image">
-          <img *ngIf="notificacion.entity_image" [src]="getImageUrl(notificacion.entity_image)" [alt]="notificacion.entidadNombre">
-          <ion-icon *ngIf="!notificacion.entity_image" name="business-outline"></ion-icon>
-        </div>
-        <div class="entity-meta">
-          <span class="entity-name">{{ notificacion.entidadNombre || notificacion.titulo }}</span>
-        </div>
-        <span class="fecha-pill">
-          <ion-icon name="calendar-outline"></ion-icon>
-          {{ notificacion.fecha | date:'dd/MM/yy' }}
-        </span>
-      </div>
-      <h1 class="invitacion-titulo">¡Has sido invitado como vendedor!</h1>
-      <p class="invitacion-texto">
-        Has sido invitado por la entidad <strong>{{ notificacion.invitadorTexto || notificacion.entidadNombre }}</strong>
-        para colaborar como vendedor en <strong>SIPART</strong>.
-      </p>
-      <p class="invitacion-legal">
-        Al continuar,
-        <button type="button" class="link-naranja" (click)="irCondicionesVendedor()">aceptas las condiciones de uso</button>
-        de la sección de colaboradores de la plataforma.
-      </p>
-      <ion-button expand="block" fill="outline" class="btn-gestionar" (click)="irGestionInvitacion()">
-        <ion-icon name="document-text-outline" slot="start"></ion-icon>
-        Revisar y responder
-      </ion-button>
-    </div>
-
-    <!-- Genérico -->
-    <ng-container *ngIf="!esInvitacionVendedor()">
-      <div class="header-card figma-card">
-        <div class="notificacion-icon-large" [ngSwitch]="tipoUi">
-          <ion-icon *ngSwitchCase="'ganador'" name="trophy" color="warning"></ion-icon>
-          <ion-icon *ngSwitchCase="'cobro'" name="cash" color="success"></ion-icon>
-          <ion-icon *ngSwitchCase="'sorteo'" name="calendar" color="primary"></ion-icon>
-          <ion-icon *ngSwitchCase="'regalo'" name="gift" color="tertiary"></ion-icon>
-          <ion-icon *ngSwitchCase="'asignacion_participaciones'" name="ticket-outline" color="primary"></ion-icon>
-          <ion-icon *ngSwitchCase="'invitacion_vendedor'" name="person-add-outline" color="primary"></ion-icon>
-          <ion-icon *ngSwitchDefault name="notifications"></ion-icon>
-        </div>
-        <h1>{{ notificacion.titulo }}</h1>
-        <p class="fecha">{{ notificacion.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
-        <p class="detalle-kind-etiqueta">{{ etiquetaTipo() }}</p>
+<ion-content class="detalle-content">
+  <div class="detalle-container">
+    <div class="detalle-panel">
+      <div class="loading-container" *ngIf="loading">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p>Cargando notificación...</p>
       </div>
 
-      <div class="contenido-card figma-card">
-        <h3>Mensaje</h3>
-        <p class="mensaje">{{ notificacion.mensaje }}</p>
-        <div class="detalle-info" *ngIf="notificacion.detalle">
-          <h3>Detalles</h3>
-          <p>{{ notificacion.detalle }}</p>
-        </div>
-      </div>
+      <p class="error-msg" *ngIf="errorMsg && !loading">{{ errorMsg }}</p>
 
-      <div class="acciones-section" *ngIf="mostrarAcciones()">
-        <ion-button *ngIf="tipoUi === 'cobro'" class="figma-button" expand="block" (click)="irACobros()">
-          <ion-icon name="cash" slot="start"></ion-icon>
-          Ir a cobros
-        </ion-button>
-        <ion-button *ngIf="tipoUi === 'ganador'" class="figma-button-accent" expand="block" (click)="irAResultados()">
-          <ion-icon name="trophy" slot="start"></ion-icon>
-          Ver resultados
-        </ion-button>
-        <ion-button *ngIf="tipoUi === 'regalo'" class="figma-button" expand="block" (click)="irACartera()">
-          <ion-icon name="wallet" slot="start"></ion-icon>
-          Ver cartera
-        </ion-button>
-        <ion-button *ngIf="tipoUi === 'sorteo'" class="figma-button-accent" expand="block" (click)="irASorteo()">
-          <ion-icon name="calendar" slot="start"></ion-icon>
-          Participar
-        </ion-button>
-        <ng-container *ngIf="tipoUi === 'asignacion_participaciones' && esAsignacionPendiente()">
-          <ion-button class="figma-button-accent" expand="block" [disabled]="accionando" (click)="aceptarAsignacion()">
-            <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
-            Aceptar participaciones
-          </ion-button>
-          <ion-button class="figma-button" expand="block" fill="outline" color="medium" [disabled]="accionando" (click)="rechazarAsignacion()">
-            <ion-icon name="close-circle-outline" slot="start"></ion-icon>
-            Rechazar
-          </ion-button>
+      <ng-container *ngIf="notificacion && !loading">
+        <div class="detalle-top-row">
+          <div class="entity-avatar" [class.has-image]="!!notificacion.entity_image" [class.is-partilot]="!notificacion.entidadNombre && !notificacion.entity_image">
+            <img *ngIf="notificacion.entity_image" [src]="getImageUrl(notificacion.entity_image)" [alt]="notificacion.entidadNombre || 'Entidad'" class="avatar-img">
+            <img *ngIf="!notificacion.entity_image && !notificacion.entidadNombre" src="/assets/logo.svg" alt="PARTILOT" class="avatar-partilot">
+          </div>
+          <div class="entity-meta">
+            <span class="entity-name">{{ notificacion.entidadNombre || notificacion.titulo }}</span>
+          </div>
+          <span class="fecha-pill">
+            <span class="material-symbols-rounded fecha-icon" aria-hidden="true">calendar_today</span>
+            {{ notificacion.fecha | date:'dd/MM/yy' }}
+          </span>
+        </div>
+
+        <!-- Invitación vendedor / gestor -->
+        <ng-container *ngIf="esInvitacionRol(); else detalleGenerico">
+          <h1 class="detalle-titulo">
+            {{ esInvitacionGestor() ? '¡Has sido invitado como gestor!' : '¡Has sido invitado como vendedor!' }}
+          </h1>
+          <p class="detalle-texto">
+            Has sido invitado por la entidad <strong>{{ notificacion.invitadorTexto || notificacion.entidadNombre }}</strong>
+            para colaborar como {{ esInvitacionGestor() ? 'gestor' : 'vendedor' }} en <strong>SIPART</strong>.
+          </p>
+          <p class="detalle-texto">
+            Al continuar,
+            <strong>aceptas las</strong>
+            <button type="button" class="link-naranja" (click)="irCondicionesVendedor()">condiciones de uso</button>
+            de la sección de {{ esInvitacionGestor() ? 'gestores' : 'vendedores' }} de la plataforma.
+          </p>
+          <div class="detalle-accion-centrada">
+            <button type="button" class="btn-gestionar-pill" (click)="irGestionInvitacion()">
+              <span class="material-symbols-rounded" aria-hidden="true">checklist_rtl</span>
+              <span>Gestionar</span>
+            </button>
+          </div>
         </ng-container>
-        <ion-button
-          *ngIf="tipoUi === 'asignacion_participaciones' && !esAsignacionPendiente()"
-          class="figma-button-accent"
-          expand="block"
-          (click)="irParticipacionesVendedor()">
-          <ion-icon name="ticket-outline" slot="start"></ion-icon>
-          Ver participaciones
-        </ion-button>
-      </div>
-    </ng-container>
-  </div>
 
-  <div class="loading-container" *ngIf="loading">
-    <ion-spinner></ion-spinner>
-    <p>Cargando notificación...</p>
-  </div>
+        <!-- Genérico -->
+        <ng-template #detalleGenerico>
+          <h1 class="detalle-titulo">{{ notificacion.titulo }}</h1>
+          <p class="detalle-texto">{{ notificacion.mensaje }}</p>
+          <p class="detalle-texto secundario" *ngIf="notificacion.detalle">{{ notificacion.detalle }}</p>
 
-  <div class="error-state" *ngIf="!loading && errorMsg">
-    <p>{{ errorMsg }}</p>
-    <ion-button routerLink="/tabs/notificaciones">Volver</ion-button>
+          <div class="acciones-section" *ngIf="mostrarAcciones()">
+            <button *ngIf="tipoUi === 'cobro'" type="button" class="btn-gestionar-pill" (click)="irACobros()">
+              <ion-icon name="cash-outline"></ion-icon>
+              <span>Ir a cobros</span>
+            </button>
+            <button *ngIf="tipoUi === 'ganador'" type="button" class="btn-gestionar-pill" (click)="irAResultados()">
+              <ion-icon name="trophy-outline"></ion-icon>
+              <span>Ver resultados</span>
+            </button>
+            <button *ngIf="tipoUi === 'regalo'" type="button" class="btn-gestionar-pill" (click)="irACartera()">
+              <ion-icon name="wallet-outline"></ion-icon>
+              <span>Ver cartera</span>
+            </button>
+            <button *ngIf="tipoUi === 'sorteo'" type="button" class="btn-gestionar-pill" (click)="irASorteo()">
+              <ion-icon name="calendar-outline"></ion-icon>
+              <span>Participar</span>
+            </button>
+            <ng-container *ngIf="tipoUi === 'asignacion_participaciones' && esAsignacionPendiente()">
+              <ion-button class="figma-button-accent" expand="block" [disabled]="accionando" (click)="aceptarAsignacion()">
+                <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+                Aceptar participaciones
+              </ion-button>
+              <ion-button class="figma-button" expand="block" fill="outline" color="medium" [disabled]="accionando" (click)="rechazarAsignacion()">
+                <ion-icon name="close-circle-outline" slot="start"></ion-icon>
+                Rechazar
+              </ion-button>
+            </ng-container>
+            <button
+              *ngIf="tipoUi === 'asignacion_participaciones' && !esAsignacionPendiente()"
+              type="button"
+              class="btn-gestionar-pill"
+              (click)="irParticipacionesVendedor()">
+              <ion-icon name="ticket-outline"></ion-icon>
+              <span>Ver participaciones</span>
+            </button>
+          </div>
+        </ng-template>
+      </ng-container>
+    </div>
   </div>
 </ion-content>
+
+<ion-modal
+  class="modal-invitacion-partilot"
+  [isOpen]="modalGestionAbierto"
+  (didDismiss)="cerrarModalGestion()"
+  [backdropDismiss]="!respondiendoInvitacion">
+  <ng-template>
+    <div class="modal-invitacion-card" *ngIf="notificacion as n">
+      <button
+        type="button"
+        class="btn-cerrar-modal-x"
+        (click)="cerrarModalGestion()"
+        [disabled]="respondiendoInvitacion"
+        aria-label="Cerrar">
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
+
+      <h2 class="modal-inv-titulo">
+        ¡Has sido invitado<br>{{ esInvitacionGestor() ? 'como gestor!' : 'como vendedor!' }}
+      </h2>
+
+      <p class="modal-inv-texto">
+        Has sido invitado por la entidad <strong>{{ n.invitadorTexto || n.entidadNombre }}</strong>
+        para colaborar como {{ esInvitacionGestor() ? 'gestor' : 'vendedor' }} en <strong>SIPART.</strong>
+      </p>
+
+      <p class="modal-inv-legal">
+        Al continuar, <strong>aceptas las</strong>
+        <button type="button" class="link-naranja" (click)="irCondicionesVendedor()">condiciones de uso</button>
+        de la sección de {{ esInvitacionGestor() ? 'gestores' : 'vendedores' }} de la plataforma.
+      </p>
+
+      <div class="modal-inv-acciones">
+        <button
+          type="button"
+          class="btn-modal-aceptar"
+          [disabled]="respondiendoInvitacion"
+          (click)="aceptarInvitacion()">
+          {{ respondiendoInvitacion ? 'Procesando...' : 'Aceptar' }}
+        </button>
+        <button
+          type="button"
+          class="btn-modal-rechazar"
+          [disabled]="respondiendoInvitacion"
+          (click)="rechazarInvitacion()">
+          Rechazar Invitación
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>

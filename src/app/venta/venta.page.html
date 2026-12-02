@@ -1,34 +1,15 @@
-<ion-header [translucent]="false" class="venta-header">
-  <ion-toolbar class="venta-toolbar">
-    <ion-buttons slot="start">
-      <ion-button *ngIf="showLotteriesList && !showEntitySelection && entities.length > 1" fill="clear" (click)="backToEntities()">
-        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
-      </ion-button>
-      <ion-button *ngIf="showReserveSelection && !showEntitySelection" fill="clear" (click)="backToLotteries()">
-        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
-      </ion-button>
-      <ion-button *ngIf="showVentaView && !showEntitySelection && !showLotteriesList && !showReserveSelection" fill="clear" (click)="reservesForSelection.length > 1 ? backToReserveSelection() : backToLotteries()">
-        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-title></ion-title>
-    <div class="header-content">
-      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-    </div>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-  </ion-toolbar>
-</ion-header>
+<app-sheet-header
+  [showBack]="(showLotteriesList && !showEntitySelection && entities.length > 1) || (showReserveSelection && !showEntitySelection) || (showVentaView && !showEntitySelection && !showLotteriesList && !showReserveSelection)"
+  [customBack]="true"
+  (backClick)="showLotteriesList && !showEntitySelection && entities.length > 1 ? backToEntities() : (showReserveSelection && !showEntitySelection ? backToLotteries() : (reservesForSelection.length > 1 ? backToReserveSelection() : backToLotteries()))">
+</app-sheet-header>
 
-<ion-content [fullscreen]="true" class="venta-content">
+<ion-content class="venta-content app-sheet-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
-  <div class="venta-page-container">
+  <div class="venta-page-container app-sheet-container">
+    <div class="app-sheet-panel">
     <!-- Selector de rol (Usuario/Vendedor/Gestor) - solo opciones permitidas -->
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
       <ion-button 
@@ -57,7 +38,6 @@
       </ion-button>
     </div>
 
-    <app-age-responsible-badge></app-age-responsible-badge>
     <p class="seller-delivery-disclaimer">
       Registro de entregas realizadas fuera de la app. No se procesan pagos en esta aplicación.
     </p>
@@ -349,6 +329,7 @@
         <h2>Entrega</h2>
         <p>Esta vista está disponible solo para colaboradores</p>
       </div>
+    </div>
     </div>
   </div>
 </ion-content>

@@ -15,8 +15,23 @@ const routes: Routes = [
       import('./biometric-unlock/biometric-unlock.module').then(m => m.BiometricUnlockPageModule),
   },
   {
+    path: 'biometric-setup',
+    loadChildren: () =>
+      import('./biometric-setup/biometric-setup.module').then(m => m.BiometricSetupPageModule),
+  },
+  {
     path: 'registro',
     loadChildren: () => import('./registro/registro.module').then(m => m.RegistroPageModule)
+  },
+  {
+    path: 'recuperar-contrasena',
+    loadChildren: () =>
+      import('./recuperar-contrasena/recuperar-contrasena.module').then(m => m.RecuperarContrasenaPageModule)
+  },
+  {
+    path: 'restablecer-contrasena',
+    loadChildren: () =>
+      import('./recuperar-contrasena/recuperar-contrasena.module').then(m => m.RecuperarContrasenaPageModule)
   },
   {
     path: '',
@@ -51,7 +66,8 @@ const routes: Routes = [
   },
   {
     path: 'preguntas-frecuentes',
-    loadChildren: () => import('./preguntas-frecuentes/preguntas-frecuentes.module').then( m => m.PreguntasFrecuentesPageModule)
+    redirectTo: '/tabs/preguntas-frecuentes',
+    pathMatch: 'full'
   },
   {
     path: 'condiciones-legales',
@@ -59,7 +75,8 @@ const routes: Routes = [
   },
   {
     path: 'juego-responsable',
-    loadChildren: () => import('./juego-responsable/juego-responsable.module').then( m => m.JuegoResponsablePageModule)
+    redirectTo: '/tabs/juego-responsable',
+    pathMatch: 'full'
   },
   {
     path: 'eliminar-cuenta',
@@ -125,7 +142,8 @@ const routes: Routes = [
   },
   {
     path: 'perfil',
-    loadChildren: () => import('./perfil/perfil.module').then( m => m.PerfilPageModule)
+    redirectTo: '/tabs/perfil',
+    pathMatch: 'full'
   },
   {
     path: 'cartera',

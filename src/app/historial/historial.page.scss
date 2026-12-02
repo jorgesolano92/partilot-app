@@ -45,7 +45,78 @@
 }
 
 .header-section {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
+}
+
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #e9ecef;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #212529;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  .filter-icon {
+    font-size: 16px;
+    color: #212529;
+  }
+
+  .chevron-icon {
+    font-size: 15px;
+    color: #212529;
+  }
+
+  &.has-active {
+    background: #212529;
+    border-color: #212529;
+    color: #ffffff;
+
+    .filter-icon,
+    .chevron-icon {
+      color: #ffffff;
+    }
+  }
+}
+
+.type-filter-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.type-filter-chip {
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px solid #e2e5ea;
+  background: #ffffff;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &.is-active {
+    background: #212529;
+    border-color: #212529;
+    color: #ffffff;
+    font-weight: 600;
+  }
 }
 
 .page-title {
@@ -506,34 +577,142 @@
 }
 
 .vendedor-item-arrow {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: white;
+  border: 1px solid #d1d5db;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
-  transition: transform 0.2s ease;
+  transition: background-color 0.2s ease;
   
   &:active {
     background: #E9ECEF;
   }
   
   ion-icon {
-    font-size: 18px;
-    color: #6C757D;
+    font-size: 15px;
+    color: #4b5563;
   }
-  
-  &.expanded {
-    transform: rotate(90deg);
-  }
+}
+
+.vendedor-item-date-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.usuario-item-amount {
+  font-size: 16px;
+  font-weight: 700;
+  color: #16a34a;
+  line-height: 1.1;
 }
 
 .vendedor-historial-item-wrapper {
   display: flex;
   flex-direction: column;
+
+  &.is-usuario-card {
+    background: #ffffff;
+    border: 1px solid #e2e5ea;
+    border-radius: 16px;
+    overflow: hidden;
+
+    .vendedor-historial-item.is-usuario-header {
+      background: transparent;
+      border-radius: 0;
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+
+    .vendedor-item-detail.is-usuario-detail {
+      background: #f4f5f7;
+      border-radius: 12px;
+      margin: 0 12px 12px;
+      padding: 14px;
+      animation: none;
+
+      .vendedor-detail-info {
+        background: transparent;
+        padding: 0;
+        gap: 4px;
+      }
+
+      .vendedor-detail-row {
+        margin-bottom: 0;
+      }
+
+      .vendedor-detail-ref-section {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: none;
+        text-align: center;
+
+        .vendedor-detail-ref-text {
+          font-style: italic;
+          color: #374151;
+        }
+      }
+    }
+  }
+}
+
+.detalle-digital-tag {
+  margin-top: 10px;
+}
+
+.digital-pill {
+  display: inline-block;
+  background: #eef4ff;
+  color: #1d4ed8;
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.recarga-footer-row {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recarga-footer-text {
+  font-size: 12px;
+  font-style: italic;
+  color: #374151;
+  line-height: 1.35;
+}
+
+.recarga-footer-url {
+  font-weight: 700;
+  color: #111827;
+}
+
+.btn-recargar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f59e0b;
+  color: #111827;
+  border: none;
+  border-radius: 9999px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  ion-icon {
+    font-size: 18px;
+  }
 }
 
 .vendedor-item-detail {

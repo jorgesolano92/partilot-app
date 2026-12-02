@@ -1,23 +1,15 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title></ion-title>
-    <div class="header-content">
-      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-    </div>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-  </ion-toolbar>
-</ion-header>
+<app-sheet-header
+  [showBack]="true"
+  [customBack]="true"
+  (backClick)="volverDesdeHeader()">
+</app-sheet-header>
 
-<ion-content [fullscreen]="true" class="resultados-content">
+<ion-content class="resultados-content app-sheet-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
-  <div class="resultados-container">
+  <div class="resultados-container app-sheet-container">
+    <div class="app-sheet-panel">
     
     <!-- Selector de rol (Usuario/Vendedor/Gestor) - solo opciones permitidas -->
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
@@ -53,20 +45,37 @@
       </ion-button>
     </div>
 
+    <!-- Vista principal: lista de sorteos -->
+    <ng-container *ngIf="!escrutinioResultado">
     <!-- Título y subtítulo con logo -->
     <div class="header-section">
       <div class="header-title-row">
         <div class="title-group">
           <h1 class="page-title">
-            <ion-icon name="list-outline" class="title-icon"></ion-icon>
+            <span class="material-symbols-rounded title-icon" aria-hidden="true">verified</span>
             Resultados
           </h1>
           <p class="page-subtitle">Todos los sorteos en un vistazo</p>
         </div>
-        <div class="loteria-logo">
-          <span class="logo-text-small">Lotería Nacional</span>
+        <div class="loteria-logo" aria-label="Lotería Nacional">
+          <svg class="loteria-globe" viewBox="8 6 28 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12.9779 31.2989H14.446C12.2691 27.5968 11.3244 23.2988 11.7484 19.025C11.9595 15.1538 13.3038 11.4301 15.6142 8.31689C15.6142 8.31689 8 12.3222 8 20.4422C8 28.5623 12.9779 31.2989 12.9779 31.2989Z" fill="currentColor"/>
+            <path d="M31.1858 31.2989H29.7242C31.9011 27.5968 32.8457 23.2988 32.4218 19.025C32.2092 15.1533 30.863 11.4295 28.5508 8.31689C28.5508 8.31689 36.165 12.3222 36.165 20.4487C36.165 28.5753 31.1858 31.2989 31.1858 31.2989Z" fill="currentColor"/>
+            <path d="M17.056 31.2989H18.8605C18.3101 27.6215 17.984 23.9141 17.8839 20.1971C17.932 16.1565 18.4274 12.1337 19.3611 8.20215H18.6532C18.6532 8.20215 14.1694 12.0314 13.9843 20.1658C13.7744 28.3549 17.056 31.2989 17.056 31.2989Z" fill="currentColor"/>
+            <path d="M27.197 31.2988H25.3939C25.9462 27.6198 26.274 23.9106 26.3756 20.1917C26.3276 16.1511 25.8322 12.1283 24.8984 8.19678H25.6064C25.6064 8.19678 30.0901 12.026 30.2753 20.1604C30.4787 28.3548 27.197 31.2988 27.197 31.2988Z" fill="currentColor"/>
+            <path d="M21.0967 31.2993C20.4535 27.5001 20.1074 23.6566 20.0615 19.8037C20.2078 15.8964 20.7079 12.0104 21.5557 8.19336H22.5726C23.5373 11.9907 24.0622 15.8864 24.1372 19.8037C24.1604 23.6606 23.808 27.5106 23.085 31.2993H21.0967Z" fill="currentColor"/>
+            <path d="M18.1777 7.01696H25.7919C24.6501 6.40315 23.3843 6.05549 22.0891 6C20.7301 6.07163 19.3996 6.41756 18.1777 7.01696Z" fill="currentColor"/>
+            <path d="M29.6734 32.7227C27.8123 33.857 25.7445 34.6104 23.5899 34.9391V37.5467H20.5833V34.9391C16.1713 34.5323 14.4111 32.7227 14.4111 32.7227H29.6734Z" fill="currentColor"/>
+          </svg>
+          <span class="logo-text-small">Lotería<br>Nacional</span>
         </div>
       </div>
+    </div>
+
+    <!-- Aviso de error de red cuando se muestran resultados cacheados -->
+    <div *ngIf="errorCarga && resultados.length > 0 && !loading" style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:14px;padding:10px 12px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;">
+      <span>{{ errorCarga }}</span>
+      <button type="button" (click)="loadResultados()" style="border:none;background:#f49200;color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">Reintentar</button>
     </div>
 
     <!-- Lista de resultados -->
@@ -83,13 +92,12 @@
           </div>
           
           <div class="resultado-info">
-            <div class="resultado-header">
+            <div class="resultado-top-row">
               <span class="sorteo-text">Sorteo: {{ resultado.nombreCompleto || (resultado.numero + '/' + resultado.anio) }}</span>
-            </div>
-            
-            <div class="resultado-fecha">
-              <ion-icon name="calendar-outline"></ion-icon>
-              <span>{{ resultado.fecha }}</span>
+              <span class="resultado-fecha">
+                <span class="material-symbols-rounded fecha-icon" aria-hidden="true">event</span>
+                <span>{{ resultado.fecha }}</span>
+              </span>
             </div>
             
             <div class="resultado-numeros">
@@ -97,10 +105,9 @@
                 <span class="premio">1º {{ resultado.primerPremio || '--.--' }}</span>
                 <span class="separador">-</span>
                 <span class="premio">2º {{ resultado.segundoPremio || '--.--' }}</span>
-                <span class="separador" *ngIf="resultado.extracciones && resultado.extracciones.length > 0">-</span>
                 <span class="extracciones" *ngIf="resultado.extracciones && resultado.extracciones.length > 0">
                   <span class="r-label">R:</span>
-                  <span class="r-numeros">{{ resultado.extracciones.join('-') }}</span>
+                  <span class="r-numeros">{{ resultado.extracciones.join(' - ') }}</span>
                 </span>
               </span>
             </div>
@@ -111,91 +118,217 @@
           </div>
         </div>
 
-        <!-- Detalle desplegable: todos los premios (orden cómodo de lectura) -->
-        <div class="resultado-detalle" *ngIf="estaExpandido(resultado)">
-          <div class="detalle-box">
-            <div class="detalle-row" *ngIf="resultado.tipoSorteo">
-              <span class="detalle-label">Tipo de Sorteo:</span>
-              <span class="detalle-value">{{ resultado.tipoSorteo }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="resultado.fechaCompleta">
-              <span class="detalle-label">Fecha Sorteo:</span>
-              <span class="detalle-value">{{ resultado.fecha }}</span>
-            </div>
-            <div class="detalle-separador"></div>
-            <div class="detalle-row" *ngIf="resultado.primerPremio">
-              <span class="detalle-label">1º Premio:</span>
-              <span class="detalle-value destacado">{{ resultado.primerPremio }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="resultado.segundoPremio">
-              <span class="detalle-label">2º Premio:</span>
-              <span class="detalle-value destacado">{{ resultado.segundoPremio }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="resultado.premioEspecialStr">
-              <span class="detalle-label">Premio Especial:</span>
-              <span class="detalle-value destacado">{{ resultado.premioEspecialStr }}</span>
-            </div>
-            <div class="detalle-row detalle-row-list" *ngIf="resultado.tercerosPremiosLista?.length">
-              <span class="detalle-label">3º Premios:</span>
-              <span class="detalle-value">{{ resultado.tercerosPremiosLista.join(', ') }}</span>
-            </div>
-            <div class="detalle-row detalle-row-list" *ngIf="resultado.cuartosPremiosLista?.length">
-              <span class="detalle-label">4º Premios:</span>
-              <span class="detalle-value">{{ resultado.cuartosPremiosLista.join(', ') }}</span>
-            </div>
-            <div class="detalle-row detalle-row-list" *ngIf="resultado.quintosPremiosLista?.length">
-              <span class="detalle-label">5º Premios:</span>
-              <span class="detalle-value">{{ resultado.quintosPremiosLista.join(', ') }}</span>
-            </div>
-            <div class="detalle-separador"></div>
-            <div class="detalle-row" *ngIf="resultado.extracciones && resultado.extracciones.length > 0">
-              <span class="detalle-label">Reintegro:</span>
-              <span class="detalle-value">{{ resultado.extracciones.join(' - ') }}</span>
-            </div>
-            <div class="detalle-row detalle-row-list" *ngIf="resultado.extracciones5Lista?.length">
-              <span class="detalle-label">Extracc. 5 cifras:</span>
-              <span class="detalle-value">{{ resultado.extracciones5Lista.join(', ') }}</span>
-            </div>
-            <div class="detalle-row detalle-row-list" *ngIf="resultado.extracciones4Lista?.length">
-              <span class="detalle-label">Extracc. 4 cifras:</span>
-              <span class="detalle-value">{{ resultado.extracciones4Lista.join(', ') }}</span>
-            </div>
-            <div class="detalle-row detalle-row-list" *ngIf="resultado.extracciones3Lista?.length">
-              <span class="detalle-label">Extracc. 3 cifras:</span>
-              <span class="detalle-value">{{ resultado.extracciones3Lista.join(', ') }}</span>
-            </div>
-            <div class="detalle-row detalle-row-list" *ngIf="resultado.extracciones2Lista?.length">
-              <span class="detalle-label">Extracc. 2 cifras:</span>
-              <span class="detalle-value">{{ resultado.extracciones2Lista.join(', ') }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="resultado.pedreasLista?.length">
-              <span class="detalle-label">Pedreas:</span>
-              <span class="detalle-value">
-                <ion-button fill="clear" size="small" (click)="abrirModalPedreas(resultado); $event.stopPropagation()">
-                  Ver pedreas ({{ resultado.pedreasLista.length }})
-                </ion-button>
-              </span>
-            </div>
-            <div class="detalle-separador" *ngIf="resultado.fraccion || resultado.serie"></div>
-            <div class="detalle-row" *ngIf="resultado.fraccion">
-              <span class="detalle-label">Fracción:</span>
-              <span class="detalle-value">{{ resultado.fraccion }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="resultado.serie">
-              <span class="detalle-label">Serie:</span>
-              <span class="detalle-value">{{ resultado.serie }}</span>
-            </div>
-          </div>
+        <!-- Botones al desplegar: Escrutinio y Manual -->
+        <div class="resultado-actions" *ngIf="estaExpandido(resultado)">
+          <button type="button" class="action-pill-button" (click)="verEscrutinio(resultado, $event)">
+            <span class="material-symbols-rounded pill-icon" aria-hidden="true">pageview</span>
+            <span>Escrutinio</span>
+          </button>
+          <button type="button" class="action-pill-button" (click)="irAComprobarManual(resultado, $event)">
+            <span class="material-symbols-rounded pill-icon" aria-hidden="true">edit_square</span>
+            <span>Manual</span>
+          </button>
         </div>
       </div>
 
-      <div class="empty-state" *ngIf="resultados.length === 0 && !loading">
+      <div class="empty-state" *ngIf="errorCarga && resultados.length === 0 && !loading">
+        <ion-icon name="cloud-offline-outline"></ion-icon>
+        <p>{{ errorCarga }}</p>
+        <ion-button fill="solid" color="warning" shape="round" (click)="loadResultados()">Reintentar</ion-button>
+      </div>
+
+      <div class="empty-state" *ngIf="!errorCarga && resultados.length === 0 && !loading">
         <ion-icon name="trophy-outline"></ion-icon>
         <p>No hay resultados disponibles</p>
       </div>
     </div>
+    </ng-container>
+
+    <!-- Vista Escrutinio -->
+    <div class="escrutinio-view" *ngIf="escrutinioResultado">
+      <div class="header-section escrutinio-header">
+        <div class="header-title-row">
+          <div class="title-group">
+            <h1 class="page-title">
+              <span class="material-symbols-rounded title-icon" aria-hidden="true">verified</span>
+              Escrutinio
+            </h1>
+            <p class="page-subtitle">Comprueba el sorteo y consulta las listas oficiales</p>
+          </div>
+          <button type="button" class="close-escrutinio-btn" (click)="cerrarEscrutinio()" aria-label="Cerrar escrutinio">
+            <span class="material-symbols-rounded" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="escrutinio-decimo-wrap" *ngIf="escrutinioResultado.imageUrl">
+        <img
+          [src]="escrutinioResultado.imageUrl"
+          [alt]="escrutinioResultado.nombreCompleto || 'Décimo del sorteo'"
+          class="escrutinio-decimo-img"
+          (error)="escrutinioResultado.imageUrl = null" />
+      </div>
+
+      <div class="escrutinio-section-row">
+        <h2 class="premios-titulo">Premios Repartidos</h2>
+        <button type="button" class="listas-oficiales-btn" (click)="abrirListasOficiales()">
+          <span class="material-symbols-rounded" aria-hidden="true">list_alt</span>
+          <span>Listas Oficiales</span>
+        </button>
+      </div>
+
+      <div class="escrutinio-premios-list">
+        <div class="premio-card" *ngIf="escrutinioResultado.primerPremioRaw">
+          <div class="premio-card-top">
+            <span class="premio-label">1º Premio</span>
+            <span class="premio-numero">{{ escrutinioResultado.primerPremioRaw }}</span>
+          </div>
+          <div class="premio-importe" *ngIf="escrutinioResultado.primerPremioImporte">
+            Premio al décimo {{ formatImporte(escrutinioResultado.primerPremioImporte) }} €
+          </div>
+        </div>
+
+        <div class="premio-card" *ngIf="escrutinioResultado.segundoPremioRaw">
+          <div class="premio-card-top">
+            <span class="premio-label">2º Premio</span>
+            <span class="premio-numero">{{ escrutinioResultado.segundoPremioRaw }}</span>
+          </div>
+          <div class="premio-importe" *ngIf="escrutinioResultado.segundoPremioImporte">
+            Premio al décimo {{ formatImporte(escrutinioResultado.segundoPremioImporte) }} €
+          </div>
+        </div>
+
+        <div class="premio-card" *ngIf="(esSorteoNavidad(escrutinioResultado) || esSorteoNino(escrutinioResultado)) && escrutinioResultado.tercerosPremiosRawLista?.length">
+          <div class="premio-card-top">
+            <span class="premio-label">{{ escrutinioResultado.tercerosPremiosRawLista.length > 1 ? '3º Premios' : '3º Premio' }}</span>
+            <span class="premio-numero premio-numero-lista">{{ escrutinioResultado.tercerosPremiosRawLista.join(', ') }}</span>
+          </div>
+          <div class="premio-importe" *ngIf="escrutinioResultado.terceroPremioImporte">
+            Premio al décimo {{ formatImporte(escrutinioResultado.terceroPremioImporte) }} €
+          </div>
+        </div>
+
+        <div class="premio-card" *ngIf="esSorteoNavidad(escrutinioResultado) && escrutinioResultado.cuartosPremiosRawLista?.length">
+          <div class="premio-card-top">
+            <span class="premio-label">{{ escrutinioResultado.cuartosPremiosRawLista.length > 1 ? '4º Premios' : '4º Premio' }}</span>
+            <span class="premio-numero premio-numero-lista">{{ escrutinioResultado.cuartosPremiosRawLista.join(', ') }}</span>
+          </div>
+          <div class="premio-importe" *ngIf="escrutinioResultado.cuartoPremioImporte">
+            Premio al décimo {{ formatImporte(escrutinioResultado.cuartoPremioImporte) }} €
+          </div>
+        </div>
+
+        <div class="premio-card" *ngIf="esSorteoNavidad(escrutinioResultado) && escrutinioResultado.quintosPremiosRawLista?.length">
+          <div class="premio-card-top">
+            <span class="premio-label">{{ escrutinioResultado.quintosPremiosRawLista.length > 1 ? '5º Premios' : '5º Premio' }}</span>
+            <span class="premio-numero premio-numero-lista">{{ escrutinioResultado.quintosPremiosRawLista.join(', ') }}</span>
+          </div>
+          <div class="premio-importe" *ngIf="escrutinioResultado.quintoPremioImporte">
+            Premio al décimo {{ formatImporte(escrutinioResultado.quintoPremioImporte) }} €
+          </div>
+        </div>
+
+        <div class="premio-card" *ngIf="escrutinioResultado.extracciones && escrutinioResultado.extracciones.length > 0">
+          <div class="premio-card-top">
+            <span class="premio-label">Reintegro</span>
+            <span class="premio-numero">{{ escrutinioResultado.extracciones.join(', ') }}</span>
+          </div>
+          <div class="premio-importe" *ngIf="escrutinioResultado.reintegroImporte">
+            Premio al décimo {{ formatImporte(escrutinioResultado.reintegroImporte) }} €
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
   </div>
 </ion-content>
+
+<!-- Modal Listas Oficiales -->
+<ion-modal class="modal-pedreas" [isOpen]="mostrarModalListasOficiales" (didDismiss)="cerrarListasOficiales()" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar class="pedreas-toolbar">
+        <ion-title>Listas Oficiales</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="cerrarListasOficiales()">
+            <ion-icon name="close"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding pedreas-modal-content" *ngIf="escrutinioResultado">
+      <p class="pedreas-sorteo" *ngIf="escrutinioResultado.nombreCompleto">
+        Sorteo: {{ escrutinioResultado.nombreCompleto }} · {{ escrutinioResultado.fecha }}
+      </p>
+      <div class="detalle-box">
+        <div class="detalle-row" *ngIf="escrutinioResultado.tipoSorteo">
+          <span class="detalle-label">Tipo de Sorteo:</span>
+          <span class="detalle-value">{{ escrutinioResultado.tipoSorteo }}</span>
+        </div>
+        <div class="detalle-row" *ngIf="escrutinioResultado.primerPremio">
+          <span class="detalle-label">1º Premio:</span>
+          <span class="detalle-value destacado">{{ escrutinioResultado.primerPremio }}</span>
+        </div>
+        <div class="detalle-row" *ngIf="escrutinioResultado.segundoPremio">
+          <span class="detalle-label">2º Premio:</span>
+          <span class="detalle-value destacado">{{ escrutinioResultado.segundoPremio }}</span>
+        </div>
+        <div class="detalle-row" *ngIf="escrutinioResultado.premioEspecialStr">
+          <span class="detalle-label">Premio Especial:</span>
+          <span class="detalle-value destacado">{{ escrutinioResultado.premioEspecialStr }}</span>
+        </div>
+        <div class="detalle-row detalle-row-list" *ngIf="escrutinioResultado.tercerosPremiosLista?.length">
+          <span class="detalle-label">3º Premios:</span>
+          <span class="detalle-value">{{ escrutinioResultado.tercerosPremiosLista.join(', ') }}</span>
+        </div>
+        <div class="detalle-row detalle-row-list" *ngIf="escrutinioResultado.cuartosPremiosLista?.length">
+          <span class="detalle-label">4º Premios:</span>
+          <span class="detalle-value">{{ escrutinioResultado.cuartosPremiosLista.join(', ') }}</span>
+        </div>
+        <div class="detalle-row detalle-row-list" *ngIf="escrutinioResultado.quintosPremiosLista?.length">
+          <span class="detalle-label">5º Premios:</span>
+          <span class="detalle-value">{{ escrutinioResultado.quintosPremiosLista.join(', ') }}</span>
+        </div>
+        <div class="detalle-row" *ngIf="escrutinioResultado.extracciones?.length">
+          <span class="detalle-label">Reintegro:</span>
+          <span class="detalle-value">{{ escrutinioResultado.extracciones.join(' - ') }}</span>
+        </div>
+        <div class="detalle-row detalle-row-list" *ngIf="escrutinioResultado.extracciones5Lista?.length">
+          <span class="detalle-label">Extracc. 5 cifras:</span>
+          <span class="detalle-value">{{ escrutinioResultado.extracciones5Lista.join(', ') }}</span>
+        </div>
+        <div class="detalle-row detalle-row-list" *ngIf="escrutinioResultado.extracciones4Lista?.length">
+          <span class="detalle-label">Extracc. 4 cifras:</span>
+          <span class="detalle-value">{{ escrutinioResultado.extracciones4Lista.join(', ') }}</span>
+        </div>
+        <div class="detalle-row detalle-row-list" *ngIf="escrutinioResultado.extracciones3Lista?.length">
+          <span class="detalle-label">Extracc. 3 cifras:</span>
+          <span class="detalle-value">{{ escrutinioResultado.extracciones3Lista.join(', ') }}</span>
+        </div>
+        <div class="detalle-row detalle-row-list" *ngIf="escrutinioResultado.extracciones2Lista?.length">
+          <span class="detalle-label">Extracc. 2 cifras:</span>
+          <span class="detalle-value">{{ escrutinioResultado.extracciones2Lista.join(', ') }}</span>
+        </div>
+        <div class="detalle-row" *ngIf="escrutinioResultado.pedreasLista?.length">
+          <span class="detalle-label">Pedreas:</span>
+          <span class="detalle-value">
+            <ion-button fill="clear" size="small" (click)="abrirModalPedreas(escrutinioResultado)">
+              Ver pedreas ({{ escrutinioResultado.pedreasLista.length }})
+            </ion-button>
+          </span>
+        </div>
+        <div class="detalle-row" *ngIf="escrutinioResultado.fraccion">
+          <span class="detalle-label">Fracción:</span>
+          <span class="detalle-value">{{ escrutinioResultado.fraccion }}</span>
+        </div>
+        <div class="detalle-row" *ngIf="escrutinioResultado.serie">
+          <span class="detalle-label">Serie:</span>
+          <span class="detalle-value">{{ escrutinioResultado.serie }}</span>
+        </div>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
 
 <!-- Modal Pedreas -->
 <ion-modal class="modal-pedreas" [isOpen]="mostrarModalPedreas" (didDismiss)="cerrarModalPedreas()" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
