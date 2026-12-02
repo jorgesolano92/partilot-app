@@ -19,13 +19,17 @@
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
-	<string>17</string>
+	<string>19</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Partilot usa la cámara para escanear códigos de barras y QR de los boletos.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Partilot necesita tu ubicación para comprobar que te encuentras en España, ya que el servicio solo está disponible en territorio español.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Partilot necesita tu ubicación para comprobar que te encuentras en España, ya que el servicio solo está disponible en territorio español.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Partilot usa Face ID para iniciar sesión de forma segura.</string>
 	<key>UIApplicationSceneManifest</key>

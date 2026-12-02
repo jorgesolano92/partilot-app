@@ -27,7 +27,8 @@ export class AppComponent implements OnInit, OnDestroy {
   userName: string = '';
   userEmail: string = '';
   userImage: string | null = null;
-  geoState: SpainLocationState = 'checking';
+  geoState: SpainLocationState = 'idle';
+  readonly isNative = Capacitor.isNativePlatform();
 
   private appStateListener: PluginListenerHandle | null = null;
   private appUrlOpenListener: PluginListenerHandle | null = null;
@@ -45,13 +46,26 @@ export class AppComponent implements OnInit, OnDestroy {
       filter(event => event instanceof NavigationEnd)
     ).subscribe((event: any) => {
       this.currentRoute = event.url;
+      this.evaluarUbicacion();
       this.detectarRol();
       this.actualizarUsuario();
     });
   }
 
+  /** Solo se bloquea en rutas que exigen España y para usuarios no exentos. */
   get geoBlockVisible(): boolean {
-    return this.geoState !== 'allowed';
+    return this.spainLocation.requiresSpain(this.currentRoute) && this.geoState !== 'allowed';
+  }
+
+  /** Lanza la comprobación la primera vez que se entra en una ruta restringida. */
+  private evaluarUbicacion(): void {
+    if (this.geoState === 'idle' && this.spainLocation.requiresSpain(this.currentRoute)) {
+      void this.reintentarUbicacion();
+    }
+  }
+
+  abrirAjustes(): void {
+    void this.spainLocation.openAppSettings();
   }
 
   async ngOnInit() {
@@ -60,7 +74,7 @@ export class AppComponent implements OnInit, OnDestroy {
     await this.inicializarStatusBar();
     await this.registrarListenerEstadoApp();
     await this.registrarDeepLinks();
-    await this.reintentarUbicacion();
+    this.evaluarUbicacion();
     try {
       await this.pushNotificationsService.initialize();
       this.pushNotificationsService.syncTokenWithBackend();
@@ -92,6 +106,14 @@ export class AppComponent implements OnInit, OnDestroy {
           }
         } else {
           this.redirigirABiometricaSiCorresponde();
+          // Si el usuario vuelve de Ajustes tras conceder el permiso, re-comprobar.
+          if (
+            this.geoState !== 'allowed' &&
+            this.geoState !== 'checking' &&
+            this.spainLocation.requiresSpain(this.currentRoute)
+          ) {
+            void this.reintentarUbicacion();
+          }
         }
       });
     } catch (e) {
@@ -201,6 +223,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
   onUserImageError() {
     this.userImage = null;
+  }
+
+  cerrarSesionDesdeBloqueo(): void {
+    this.authService.logout().subscribe(() => {});
   }
 
   logout(event: Event) {
