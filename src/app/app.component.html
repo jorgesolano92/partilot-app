@@ -205,8 +205,26 @@
       <p *ngIf="geoState === 'unavailable'">
         No hemos podido comprobar tu ubicación. Activa el GPS / ubicación del dispositivo e inténtalo de nuevo.
       </p>
-      <ion-button expand="block" (click)="reintentarUbicacion()" [disabled]="geoState === 'checking'">
+      <ion-button
+        *ngIf="geoState === 'denied' && isNative"
+        expand="block"
+        (click)="abrirAjustes()"
+      >
+        Abrir Ajustes
+      </ion-button>
+      <ion-button
+        expand="block"
+        [fill]="geoState === 'denied' && isNative ? 'outline' : 'solid'"
+        (click)="reintentarUbicacion()"
+        [disabled]="geoState === 'checking'"
+      >
         Reintentar
+      </ion-button>
+      <ion-button *ngIf="authService.isLoggedIn()" expand="block" fill="clear" (click)="cerrarSesionDesdeBloqueo()">
+        Cerrar sesión
+      </ion-button>
+      <ion-button *ngIf="!authService.isLoggedIn()" expand="block" fill="clear" routerLink="/login" [replaceUrl]="true">
+        Volver al inicio de sesión
       </ion-button>
       <p class="geo-jr"><a routerLink="/juego-responsable">+18 | Juego responsable</a></p>
     </div>
