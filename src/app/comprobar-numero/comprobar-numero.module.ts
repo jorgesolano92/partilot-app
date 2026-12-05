@@ -7,15 +7,13 @@ import { IonicModule } from '@ionic/angular';
 import { ComprobarNumeroPageRoutingModule } from './comprobar-numero-routing.module';
 
 import { ComprobarNumeroPage } from './comprobar-numero.page';
-import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    ComprobarNumeroPageRoutingModule,
-    AppSheetHeaderComponent
+    ComprobarNumeroPageRoutingModule
   ],
   declarations: [ComprobarNumeroPage]
 })

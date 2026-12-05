@@ -7,15 +7,13 @@ import { IonicModule } from '@ionic/angular';
 import { GestorVendedoresPageRoutingModule } from './gestor-vendedores-routing.module';
 
 import { GestorVendedoresPage } from './gestor-vendedores.page';
-import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    GestorVendedoresPageRoutingModule,
-    AppSheetHeaderComponent
+    GestorVendedoresPageRoutingModule
   ],
   declarations: [GestorVendedoresPage]
 })

@@ -1,12 +1,34 @@
-<app-sheet-header
-  [showBack]="step === 'entidades' || step === 'sorteos' || step === 'participaciones' || step === 'gestion'"
-  [customBack]="true"
-  (backClick)="step === 'entidades' ? backToEntrada() : (step === 'sorteos' ? backToEntidades() : (step === 'participaciones' ? backToSorteos() : (step = 'participaciones')))">
-</app-sheet-header>
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button class="header-back-btn" *ngIf="step === 'entidades'" fill="clear" (click)="backToEntrada()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button class="header-back-btn" *ngIf="step === 'sorteos'" fill="clear" (click)="backToEntidades()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button class="header-back-btn" *ngIf="step === 'participaciones'" fill="clear" (click)="backToSorteos()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button class="header-back-btn" *ngIf="step === 'gestion'" fill="clear" (click)="step = 'participaciones'">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title></ion-title>
+    <div class="header-content">
+      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+    </div>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" routerLink="/tabs/notificaciones">
+        <ion-icon name="notifications-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
+  </ion-toolbar>
+</ion-header>
 
-<ion-content class="gestor-pago-content app-sheet-content" [class.has-footer-pago]="step === 'gestion'">
-  <div class="gestor-pago-container app-sheet-container">
-    <div class="app-sheet-panel">
+<ion-content [fullscreen]="true" class="gestor-pago-content" [class.has-footer-pago]="step === 'gestion'">
+  <div class="gestor-pago-container">
     <!-- Selector de rol -->
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
       <ion-button *ngIf="authService.canCliente()" class="rol-button" [class.active]="rolActual === 'usuario'" fill="clear"
@@ -166,7 +188,6 @@
           </ion-button>
         </div>
       </div>
-    </div>
     </div>
   </div>
 </ion-content>

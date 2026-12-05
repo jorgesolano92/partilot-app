@@ -1,5 +1,5 @@
 .digitalizar-content {
-  --background: #f5f5f5;
+  --background: #F5F6F7;
 }
 
 .header-content {
@@ -8,8 +8,11 @@
   justify-content: center;
 }
 
+// Logo ahora es una imagen, estilos en global.scss
+
 .digitalizar-container {
-  padding: 0;
+  padding: 16px;
+  padding-bottom: 32px;
 }
 
 .loading-section {
@@ -17,243 +20,101 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 48px 16px;
+  padding: 32px;
   color: #6c757d;
   ion-spinner { margin-bottom: 12px; }
   p { margin: 0; font-size: 14px; }
 }
 
 .paso-block {
-  background: transparent;
-  padding: 0;
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
   margin-bottom: 16px;
-}
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 
-.section-header {
-  margin-bottom: 20px;
-
-  .page-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 22px;
-    font-weight: 700;
+  .section-title {
+    font-size: 20px;
+    font-weight: bold;
     color: #212529;
     margin: 0 0 4px 0;
-    letter-spacing: -0.2px;
-
-    .title-icon {
-      font-size: 26px;
-      color: #212529;
-      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-    }
   }
 
-  .page-subtitle {
+  .section-subtitle {
     font-size: 14px;
     color: #6c757d;
-    margin: 0;
-    line-height: 1.4;
-  }
-}
-
-.option-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.option-pill {
-  width: 100%;
-  min-height: 60px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 22px;
-  border-radius: 999px;
-  background: #f3f4f6;
-  border: none;
-  color: #212529;
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.12s ease, opacity 0.15s ease;
-
-  &:active {
-    transform: scale(0.985);
-    opacity: 0.9;
-  }
-
-  .option-icon {
-    font-size: 24px;
-    color: #212529;
-    flex-shrink: 0;
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-  }
-
-  .option-text {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-
-    .option-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: #212529;
-      line-height: 1.25;
-    }
-
-    .option-desc {
-      font-size: 12.5px;
-      color: #6c757d;
-      line-height: 1.3;
-    }
-  }
-
-  &.is-primary {
-    background: #f49200;
-    color: #ffffff;
-
-    .option-icon,
-    .option-text .option-title {
-      color: #ffffff;
-    }
-
-    .option-text .option-desc {
-      color: rgba(255, 255, 255, 0.9);
-    }
+    margin: 0 0 20px 0;
   }
 }
 
 .btn-block {
   margin-bottom: 12px;
   height: 48px;
-  font-weight: 600;
+  font-weight: 500;
   text-transform: none;
-  --border-radius: 999px;
-  --box-shadow: none;
+  border-radius: 12px;
 
   &.primary {
-    --background: #f49200;
-    --color: #ffffff;
+    --background: #F49200;
+    --color: #212529;
   }
 
   &.outline {
-    --background: #f3f4f6;
+    --background: transparent;
     --color: #212529;
-    --border-width: 0;
+    --border-width: 1px;
+    --border-color: #E9ECEF;
   }
 
-  ion-icon,
-  .btn-icon {
+  ion-icon {
     font-size: 20px;
     margin-right: 8px;
   }
 }
 
-.field-group {
-  margin-bottom: 20px;
-
-  .field-label {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    color: #374151;
-    margin: 0 0 8px 14px;
-  }
-
-  .input-wrap {
-    display: flex;
-    align-items: center;
-    background: #f3f4f6;
-    border-radius: 999px;
-    height: 52px;
-    padding: 0 18px;
-    border: 1.5px solid transparent;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
-
-    &:focus-within {
-      background: #ffffff;
-      border-color: #212529;
-    }
-
-    .input-icon {
-      font-size: 20px;
-      color: #6b7280;
-      margin-right: 12px;
-      flex-shrink: 0;
-      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-    }
-
-    .input-field {
-      --background: transparent;
-      --border-width: 0;
-      --highlight-color-focused: transparent;
-      --highlight-color-valid: transparent;
-      --highlight-color-invalid: transparent;
-      --padding-start: 0;
-      --padding-end: 0;
-      --padding-top: 10px;
-      --padding-bottom: 10px;
-      --placeholder-color: #9ca3af;
-      --placeholder-opacity: 1;
-      flex: 1;
-      font-size: 15px;
-      color: #212529;
-    }
-  }
+.input-item {
+  --background: #F5F6F7;
+  --border-radius: 12px;
+  margin-bottom: 16px;
+  border-radius: 12px;
 }
 
 .detalle-block {
-  .detalle-top-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
-
-    .section-header {
-      margin-bottom: 0;
-    }
-  }
-
-  .btn-close-circle {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: none;
-    background: #111827;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-    padding: 0;
-
-    .material-symbols-rounded {
-      font-size: 18px;
-      font-weight: 600;
-    }
-  }
-
-  .entidad-title {
-    font-size: 22px;
-    font-weight: 700;
+  .entidad-badge {
+    display: inline-block;
+    background: #E9ECEF;
     color: #212529;
-    text-align: center;
-    margin: 0 0 14px 0;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 16px;
+  }
+
+  .estado-sorteo-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 16px 0;
+
+    &.pendiente {
+      background: #FFF3CD;
+      color: #856404;
+    }
+
+    &.sorteado {
+      background: #D4EDDA;
+      color: #155724;
+    }
   }
 
   .ticket-image-wrap {
-    width: 100%;
-    max-width: 245px;
-    margin: 0 auto 14px;
-    border-radius: 14px;
+    margin-bottom: 16px;
+    border-radius: 12px;
     overflow: hidden;
-    background: #f3f4f6;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    background: #E9ECEF;
 
     .ticket-image {
       width: 100%;
@@ -263,198 +124,54 @@
   }
 
   .ticket-number {
-    font-size: 36px;
-    font-weight: 800;
+    font-size: 28px;
+    font-weight: bold;
     color: #212529;
     text-align: center;
-    letter-spacing: 0.5px;
-    line-height: 1.1;
-    margin-bottom: 16px;
-  }
-
-  .estado-sorteo-wrap {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 14px;
-  }
-
-  .estado-sorteo-badge {
-    display: inline-block;
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 600;
-
-    &.sorteado {
-      background: #d4edda;
-      color: #155724;
-    }
+    margin-bottom: 20px;
   }
 
   .detalle-box {
-    background: #f3f4f6;
-    border-radius: 18px;
-    padding: 16px 20px;
-    margin-bottom: 14px;
-    border: none;
+    background: #F5F6F7;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    border: 1px solid #E9ECEF;
   }
 
-  .detalle-line {
-    font-size: 15px;
-    line-height: 1.75;
-    color: #374151;
+  .detalle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 0;
+    font-size: 14px;
 
     .detalle-label {
-      color: #4b5563;
-      margin-right: 4px;
+      color: #6c757d;
+      font-weight: 500;
     }
 
     .detalle-value {
       color: #212529;
-      font-weight: 700;
-    }
-  }
-
-  .ref-italic-line {
-    font-size: 11.5px;
-    font-style: italic;
-    color: #4b5563;
-    text-align: center;
-    margin: 0 0 18px 0;
-    word-break: break-all;
-  }
-
-  .mensaje-estado {
-    color: #f49200;
-    font-weight: 600;
-    font-size: 14px;
-    text-align: center;
-    margin: 0 0 16px 0;
-
-    &.is-info {
-      color: #4b5563;
-      background: #f3f4f6;
-      padding: 12px 16px;
-      border-radius: 14px;
       font-weight: 500;
     }
   }
 
-  .btn-digitalizar {
-    width: 100%;
-    height: 52px;
-    border: none;
-    border-radius: 999px;
-    background: #f49200;
-    color: #212529;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-bottom: 12px;
-    transition: transform 0.12s ease, opacity 0.15s ease;
-
-    &:active {
-      transform: scale(0.985);
-      opacity: 0.92;
-    }
-  }
-}
-
-.aviso-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  background: rgba(17, 24, 39, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.aviso-modal-card {
-  width: 100%;
-  max-width: 360px;
-  background: #ffffff;
-  border-radius: 24px;
-  padding: 24px 20px 20px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
-  text-align: center;
-
-  .aviso-modal-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #fff4e5;
-    color: #f49200;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 12px;
-
-    .material-symbols-rounded {
-      font-size: 26px;
-    }
-  }
-
-  .aviso-modal-title {
-    font-size: 18px;
-    font-weight: 700;
-    color: #212529;
-    margin: 0 0 10px 0;
-  }
-
-  .aviso-modal-text {
-    font-size: 14px;
-    line-height: 1.48;
-    color: #374151;
-    margin: 0 0 8px 0;
-  }
-
-  .aviso-modal-subtext {
-    font-size: 13px;
-    line-height: 1.4;
-    color: #6b7280;
+  .mensaje-ya-posees {
+    color: #F49200;
+    font-weight: 500;
+    text-align: center;
     margin: 0 0 16px 0;
   }
 
-  .aviso-checkbox {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13.5px;
-    color: #374151;
-    margin-bottom: 18px;
-    cursor: pointer;
-
-    input[type='checkbox'] {
-      width: 17px;
-      height: 17px;
-      accent-color: #f49200;
-    }
-  }
-
-  .aviso-modal-actions {
-    display: flex;
-    gap: 10px;
-  }
-
-  .aviso-btn {
-    flex: 1;
-    height: 46px;
-    border-radius: 999px;
-    border: none;
-    font-size: 14.5px;
+  .btn-digitalizar {
+    --background: #F49200;
+    --color: #212529;
+    height: 56px;
     font-weight: 600;
-    cursor: pointer;
-
-    &.cancel {
-      background: #f3f4f6;
-      color: #212529;
-    }
-
-    &.confirm {
-      background: #f49200;
-      color: #ffffff;
-    }
+    font-size: 18px;
+    text-transform: none;
+    border-radius: 12px;
+    margin-bottom: 12px;
   }
 }

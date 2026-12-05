@@ -1,25 +1,18 @@
 <ion-content [fullscreen]="true" class="login-content">
   <div class="login-container">
     <div class="brand-section">
-      <img src="assets/logo.svg" alt="PARTILOT" class="logo-image">
+      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
       <h1 class="welcome-title">Bienvenido</h1>
       <p class="welcome-subtitle">de nuevo a <strong>PARTILOT</strong></p>
+      <app-age-responsible-badge></app-age-responsible-badge>
     </div>
 
-    <form (ngSubmit)="onSubmit()" class="login-form">
-      <div class="error-banner" *ngIf="errorMessage" role="alert">
-        <span class="error-text">{{ errorMessage }}</span>
-        <button type="button" class="error-close" (click)="clearError()" aria-label="Cerrar aviso">
-          <span class="material-symbols-rounded" aria-hidden="true">close</span>
-        </button>
-      </div>
-
+    <form (ngSubmit)="onSubmit()">
       <div class="input-wrap">
-        <span class="material-symbols-rounded input-icon" aria-hidden="true">mail</span>
+        <ion-icon name="mail-outline" class="input-icon"></ion-icon>
         <ion-input
           type="email"
           [(ngModel)]="email"
-          (ionInput)="clearError()"
           name="email"
           placeholder="Email de Acceso"
           inputmode="email"
@@ -29,23 +22,17 @@
       </div>
 
       <div class="input-wrap">
-        <span class="material-symbols-rounded input-icon" aria-hidden="true">lock</span>
+        <ion-icon name="lock-closed-outline" class="input-icon"></ion-icon>
         <ion-input
           [type]="showPassword ? 'text' : 'password'"
           [(ngModel)]="password"
-          (ionInput)="clearError()"
           name="password"
           placeholder="Contraseña"
           class="input-field"
           required>
         </ion-input>
-        <button
-          type="button"
-          class="input-icon-right"
-          (click)="togglePassword()"
-          tabindex="-1"
-          aria-label="Mostrar u ocultar contraseña">
-          <span class="material-symbols-rounded" aria-hidden="true">{{ showPassword ? 'visibility' : 'visibility_off' }}</span>
+        <button type="button" class="input-icon-right" (click)="togglePassword()" tabindex="-1" aria-label="Mostrar u ocultar contraseña">
+          <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
         </button>
       </div>
 
@@ -55,26 +42,20 @@
         <ion-spinner name="crescent"></ion-spinner>
         <span>Iniciando sesión...</span>
       </div>
-
-      <button
-        type="submit"
-        class="btn-accede"
-        [class.is-incomplete]="!email.trim() || !password"
-        [disabled]="loading">
+      <ion-button type="submit" class="btn-accede" [disabled]="loading" expand="block">
         Accede
-      </button>
+      </ion-button>
     </form>
 
     <div class="biometric-row">
-      <button
-        type="button"
-        class="btn-biometric"
-        (click)="loginBiometrico()"
-        [disabled]="loading"
-        aria-label="Acceso biométrico">
-        <img src="assets/face_id.svg" alt="Face ID" class="faceid-icon">
+      <button type="button" class="btn-biometric" (click)="loginBiometrico()" [disabled]="!biometricReady || loading" aria-label="Acceso biométrico">
+        <ion-icon [name]="biometricIcon"></ion-icon>
       </button>
     </div>
+    <ion-item lines="none" class="biometric-toggle-row" *ngIf="biometricReady">
+      <ion-label>Recordar acceso biométrico</ion-label>
+      <ion-toggle slot="end" [checked]="biometricEnabled" (ionChange)="onBiometricToggle($event)"></ion-toggle>
+    </ion-item>
 
     <p class="footer-registro">
       Aún no tienes cuenta? <a href="javascript:void(0)" class="link-registro" (click)="irARegistro()">Regístrate</a>

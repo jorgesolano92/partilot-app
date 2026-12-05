@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, OnDestroy, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
@@ -11,28 +11,21 @@ import { RoleSwitchService } from '../core/services/role-switch.service';
   styleUrls: ['tabs.page.scss'],
   standalone: false,
 })
-export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
+export class TabsPage implements OnInit, OnDestroy {
 
   rolActual: 'usuario' | 'vendedor' | 'gestor' = 'usuario';
-  pillTransform = 'translate3d(0, 0, 0)';
-  pillReady = false;
-  isWhiteSheetRoute = false;
-  private lastActiveTab: string | null = null;
   private rolAnterior: string = '';
   private intervalId: any;
   private routerSubscription: Subscription | null = null;
-  private resizeHandler = () => this.updateActivePill();
 
   constructor(
     private router: Router,
-    private hostRef: ElementRef<HTMLElement>,
     public authService: AuthService,
     private roleSwitchService: RoleSwitchService
   ) {}
 
   ngOnInit() {
     this.detectarRol();
-    this.updateWhiteSheetRoute();
     this.rolAnterior = this.rolActual;
     
     // Escuchar cambios en localStorage para detectar cambios de rol (solo funciona entre pestañas)
@@ -58,15 +51,7 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
       filter(event => event instanceof NavigationEnd)
     ).subscribe(() => {
       this.detectarRol();
-      this.updateWhiteSheetRoute();
-      this.schedulePillUpdate();
     });
-
-    window.addEventListener('resize', this.resizeHandler);
-  }
-
-  ngAfterViewInit() {
-    this.schedulePillUpdate();
   }
 
   ngOnDestroy() {
@@ -76,73 +61,11 @@ export class TabsPage implements OnInit, AfterViewInit, OnDestroy {
     if (this.routerSubscription) {
       this.routerSubscription.unsubscribe();
     }
-    window.removeEventListener('resize', this.resizeHandler);
-  }
-
-  onTabChange() {
-    this.updateWhiteSheetRoute();
-    this.schedulePillUpdate();
-  }
-
-  private updateWhiteSheetRoute() {
-    const url = this.router.url || '';
-    const isHome = /\/tabs\/(tab3|vendedor-tab3|gestor-tab3)(?:\/|\?|$)/.test(url);
-    this.isWhiteSheetRoute = url.includes('/tabs/') && !isHome;
-  }
-
-  private schedulePillUpdate() {
-    requestAnimationFrame(() => {
-      this.updateActivePill();
-      setTimeout(() => this.updateActivePill(), 40);
-    });
-  }
-
-  private updateActivePill() {
-    const tabBar = this.hostRef.nativeElement.querySelector('ion-tab-bar.tab-box') as HTMLElement | null;
-    if (!tabBar) {
-      this.pillReady = false;
-      return;
-    }
-
-    const buttons = Array.from(tabBar.querySelectorAll('ion-tab-button')) as HTMLElement[];
-    const selectedBtn = tabBar.querySelector('ion-tab-button.tab-selected') as HTMLElement | null;
-
-    let targetBtn: HTMLElement | null = selectedBtn;
-    if (selectedBtn) {
-      this.lastActiveTab = selectedBtn.getAttribute('tab');
-      buttons.forEach(btn => btn.classList.remove('tab-pill-active'));
-    } else {
-      const homeTab = this.rolActual === 'vendedor'
-        ? 'vendedor-tab3'
-        : this.rolActual === 'gestor'
-          ? 'gestor-tab3'
-          : 'tab3';
-      const sorteosTab = this.rolActual === 'vendedor'
-        ? 'vendedor-tab4'
-        : this.rolActual === 'gestor'
-          ? 'gestor-tab4'
-          : 'tab4';
-      const isComprobarManual = (this.router.url || '').includes('/tabs/comprobar-numero');
-      const fallbackTab = isComprobarManual ? sorteosTab : (this.lastActiveTab || homeTab);
-      targetBtn = (tabBar.querySelector(`ion-tab-button[tab="${fallbackTab}"]`) as HTMLElement | null)
-        || (tabBar.querySelector(`ion-tab-button[tab="${homeTab}"]`) as HTMLElement | null);
-      buttons.forEach(btn => btn.classList.toggle('tab-pill-active', btn === targetBtn));
-    }
-
-    if (!targetBtn) {
-      this.pillReady = false;
-      return;
-    }
-
-    const centerX = targetBtn.offsetLeft + targetBtn.offsetWidth / 2 - 32;
-    this.pillTransform = `translate3d(${Math.round(centerX)}px, 0, 0)`;
-    this.pillReady = true;
   }
 
   ionViewWillEnter() {
     // Detectar rol cada vez que se entra a la vista
     this.detectarRol();
-    this.schedulePillUpdate();
   }
 
   detectarRol() {

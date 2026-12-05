@@ -1,25 +1,17 @@
 <ion-content [fullscreen]="true" class="registro-content">
   <div class="registro-container">
     <div class="brand-section">
-      <img src="assets/logo.svg" alt="PARTILOT" class="logo-image">
-      <h1 class="welcome-title">Créate una cuenta</h1>
+      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+      <h1 class="welcome-title">Crea una cuenta</h1>
       <p class="welcome-subtitle">y únete a <strong>PARTILOT</strong></p>
     </div>
 
-    <form (ngSubmit)="onSubmit()" class="registro-form">
-      <div class="error-banner" *ngIf="errorMessage" role="alert">
-        <span class="error-text">{{ errorMessage }}</span>
-        <button type="button" class="error-close" (click)="clearError()" aria-label="Cerrar aviso">
-          <span class="material-symbols-rounded" aria-hidden="true">close</span>
-        </button>
-      </div>
-
+    <form (ngSubmit)="onSubmit()">
       <div class="input-wrap">
-        <span class="material-symbols-rounded input-icon" aria-hidden="true">mail</span>
+        <ion-icon name="mail-outline" class="input-icon"></ion-icon>
         <ion-input
           type="email"
           [(ngModel)]="email"
-          (ionInput)="clearError()"
           name="email"
           placeholder="Email de Acceso"
           inputmode="email"
@@ -29,64 +21,72 @@
       </div>
 
       <div class="input-wrap">
-        <span class="material-symbols-rounded input-icon" aria-hidden="true">lock</span>
+        <ion-icon name="lock-closed-outline" class="input-icon"></ion-icon>
         <ion-input
           [type]="showPassword ? 'text' : 'password'"
           [(ngModel)]="password"
-          (ionInput)="clearError()"
           name="password"
           placeholder="Contraseña"
           class="input-field"
           required>
         </ion-input>
-        <button
-          type="button"
-          class="input-icon-right"
-          (click)="togglePassword()"
-          tabindex="-1"
-          aria-label="Mostrar u ocultar contraseña">
-          <span class="material-symbols-rounded" aria-hidden="true">{{ showPassword ? 'visibility' : 'visibility_off' }}</span>
+        <button type="button" class="input-icon-right" (click)="togglePassword()" tabindex="-1" aria-label="Mostrar u ocultar contraseña">
+          <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
         </button>
       </div>
+      <p class="field-hint" [class.field-error]="passwordTooShort">Mínimo {{ minPasswordLength }} caracteres</p>
 
-      <button
-        type="button"
-        class="input-wrap input-wrap-date"
-        [class.has-value]="!!fechaNacimiento"
-        (click)="openDateModal()">
-        <span class="material-symbols-rounded input-icon" aria-hidden="true">calendar_today</span>
-        <span class="date-display" [class.is-placeholder]="!fechaNacimientoLabel">
-          {{ fechaNacimientoLabel || 'Fecha de Nacimiento' }}
-        </span>
-      </button>
+      <div class="input-wrap">
+        <ion-icon name="lock-closed-outline" class="input-icon"></ion-icon>
+        <ion-input
+          [type]="showPassword ? 'text' : 'password'"
+          [(ngModel)]="passwordConfirm"
+          name="passwordConfirm"
+          placeholder="Repite la contraseña"
+          class="input-field"
+          required>
+        </ion-input>
+      </div>
+      <p class="field-hint field-error" *ngIf="passwordMismatch">Las contraseñas no coinciden</p>
+
+      <div class="input-wrap input-wrap-date" [class.has-value]="!!fechaNacimiento">
+        <ion-icon name="calendar-outline" class="input-icon"></ion-icon>
+        <ion-input
+          type="date"
+          [(ngModel)]="fechaNacimiento"
+          name="fechaNacimiento"
+          class="input-field input-field-date"
+          required>
+        </ion-input>
+        <span class="date-placeholder" *ngIf="!fechaNacimiento">Fecha de nacimiento</span>
+      </div>
 
       <div class="legal-block">
         <label class="checkbox-wrap">
           <input
             type="checkbox"
             [(ngModel)]="aceptarCondiciones"
-            (ngModelChange)="clearError()"
             name="aceptarCondiciones"
-            class="checkbox-input">
-          <span class="checkbox-label">
-            Acepto las
-            <a href="javascript:void(0)" class="link-condiciones" (click)="verCondiciones($event)">Condiciones de uso</a>
-          </span>
+            class="checkbox-input"
+            [disabled]="!legalConfigLoaded">
+          <span class="checkbox-label">{{ registrationLabel }}</span>
         </label>
+        <div class="legal-links" *ngIf="legalConfigLoaded">
+          <button type="button" class="link-inline" (click)="abrirDocumento('terminos-y-condiciones')">Términos</button>
+          <span class="legal-sep">·</span>
+          <button type="button" class="link-inline" (click)="abrirDocumento('politica-de-privacidad')">Privacidad</button>
+          <span class="legal-sep">·</span>
+          <button type="button" class="link-inline" (click)="abrirDocumento('marco-legal')">Marco legal</button>
+        </div>
       </div>
 
       <div class="loading-inline" *ngIf="loading">
         <ion-spinner name="crescent"></ion-spinner>
         <span>Creando cuenta...</span>
       </div>
-
-      <button
-        type="submit"
-        class="btn-registro"
-        [class.is-incomplete]="!canSubmit"
-        [disabled]="loading">
-        Regístrate
-      </button>
+      <ion-button type="submit" class="btn-registro" [disabled]="!canSubmit" expand="block">
+        Registrate
+      </ion-button>
     </form>
 
     <p class="footer-accede">
@@ -94,20 +94,3 @@
     </p>
   </div>
 </ion-content>
-
-<ion-modal [isOpen]="isDateOpen" (didDismiss)="isDateOpen = false" class="datetime-popup-modal">
-  <ng-template>
-    <ion-datetime
-      presentation="date"
-      [preferWheel]="true"
-      locale="es-ES"
-      [max]="maxBirthDate"
-      [value]="fechaNacimiento || defaultBirthDate"
-      [showDefaultButtons]="true"
-      doneText="Aceptar"
-      cancelText="Cancelar"
-      (ionChange)="onDateChange($event)"
-      (ionCancel)="isDateOpen = false">
-    </ion-datetime>
-  </ng-template>
-</ion-modal>

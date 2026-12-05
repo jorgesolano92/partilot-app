@@ -5,15 +5,12 @@ import { CarteraService } from '../core/services/cartera.service';
 import { AuthService } from '../core/services/auth.service';
 import { RoleSwitchService } from '../core/services/role-switch.service';
 import { AlertModalService } from '../core/services/alert-modal.service';
-import { AppWarmupService } from '../core/services/app-warmup.service';
 import { environment } from '../../environments/environment';
-import { EMPTY, Subject, Subscription } from 'rxjs';
-import { catchError, switchMap, takeUntil } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import {
   defaultListQuery,
   ParticipationListMeta,
   ParticipationListQuery,
-  toIsoDate,
 } from '../core/models/list-pagination.model';
 import { refreshWithLoadingWatch } from '../core/utils/ion-refresher.util';
 
@@ -35,30 +32,13 @@ export class CarteraPage implements OnInit, OnDestroy {
   mensajeRegalo = '';
   mostrarModalExito = false;
   mensajeExitoRegalo = '';
-  entidadRegaloExito = '';
   emailRegaladoA = '';
-  premioEnGestionModal: { entidad: string; premio: string; esBloqueo: boolean; mensaje?: string } | null = null;
   mostrarModalCodigoVinculacion = false;
   codigoVinculacion = '';
   vinculandoCodigo = false;
-  listQuery: ParticipationListQuery = this.buildWalletListQuery();
+  listQuery: ParticipationListQuery = defaultListQuery(false);
   listMeta: ParticipationListMeta | null = null;
-  loadingMore = false;
-  errorCarga: string | null = null;
-  ultimaActualizacionLabel: string | null = null;
   private participacionesChangedSubscription?: Subscription;
-  private readonly loadTrigger$ = new Subject<void>();
-  private readonly destroy$ = new Subject<void>();
-
-  private buildWalletListQuery(): ParticipationListQuery {
-    const base = defaultListQuery(false);
-    const from = new Date();
-    from.setMonth(from.getMonth() - 12);
-    return {
-      ...base,
-      date_from: toIsoDate(from),
-    };
-  }
 
   constructor(
     private router: Router,
@@ -66,55 +46,21 @@ export class CarteraPage implements OnInit, OnDestroy {
     public authService: AuthService,
     private alertModal: AlertModalService,
     private alertController: AlertController,
-    private roleSwitchService: RoleSwitchService,
-    private appWarmup: AppWarmupService
+    private roleSwitchService: RoleSwitchService
   ) { }
 
   ngOnInit() {
     this.detectarRol();
-
-    this.loadTrigger$
-      .pipe(
-        switchMap(() =>
-          this.carteraService.getParticipations(this.listQuery).pipe(
-            catchError(() => {
-              this.loading = false;
-              const cached = this.authService.getUserCache<any[]>('cartera_u');
-              if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
-                this.participaciones = cached.items;
-                this.ultimaActualizacionLabel = this.formatUpdateTime(cached.updatedAt);
-                this.errorCarga = `No hemos podido actualizar tu cartera. Mostramos tus últimos datos (${this.ultimaActualizacionLabel}).`;
-              } else if (this.participaciones.length === 0) {
-                this.listMeta = null;
-                this.errorCarga = 'No hemos podido cargar tu cartera. Comprueba tu conexión e inténtalo de nuevo.';
-              }
-              return EMPTY;
-            })
-          )
-        ),
-        takeUntil(this.destroy$)
-      )
-      .subscribe((res) => {
-        this.loading = false;
-        this.errorCarga = null;
-        this.ultimaActualizacionLabel = null;
-        this.participaciones = (res.participations || []).map((p: any) => ({ ...p, estado: p.estado || 'activa' }));
-        this.listMeta = res.meta ?? null;
-        this.authService.setUserCache('cartera_u', this.participaciones);
-      });
-
+    this.loadParticipaciones();
+    
     // Suscribirse a cambios en las participaciones
-    this.participacionesChangedSubscription = this.carteraService
-      .getParticipacionesChanged()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => {
-        this.loadParticipaciones(true);
-      });
+    this.participacionesChangedSubscription = this.carteraService.getParticipacionesChanged().subscribe(() => {
+      this.loadParticipaciones();
+    });
   }
 
   ngOnDestroy() {
-    this.destroy$.next();
-    this.destroy$.complete();
+    // Limpiar suscripción al destruir el componente
     if (this.participacionesChangedSubscription) {
       this.participacionesChangedSubscription.unsubscribe();
     }
@@ -127,7 +73,7 @@ export class CarteraPage implements OnInit, OnDestroy {
   }
 
   handleRefresh(event: CustomEvent): void {
-    refreshWithLoadingWatch(event, () => this.loading, () => this.loadParticipaciones(true));
+    refreshWithLoadingWatch(event, () => this.loading, () => this.loadParticipaciones());
   }
 
   detectarRol() {
@@ -170,87 +116,26 @@ export class CarteraPage implements OnInit, OnDestroy {
     });
   }
 
-  loadParticipaciones(forceFull = false) {
+  loadParticipaciones() {
     // Solo cargar participaciones si está logueado y está en modo usuario (no en modo vendedor)
     if (!this.authService.isLoggedIn() || this.rolActual === 'vendedor') {
       this.participaciones = [];
       this.listMeta = null;
-      this.errorCarga = null;
       return;
     }
-
-    const warmup = this.appWarmup.getCachedParticipations();
-    if (this.participaciones.length === 0) {
-      if (warmup && warmup.length > 0) {
-        this.participaciones = warmup.map((p: any) => ({ ...p, estado: p.estado || 'activa' }));
-        this.ultimaActualizacionLabel = 'reciente';
-      } else {
-        const cached = this.authService.getUserCache<any[]>('cartera_u');
-        if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
-          this.participaciones = cached.items;
-          this.ultimaActualizacionLabel = this.formatUpdateTime(cached.updatedAt);
-        }
-      }
-    }
-
-    if (!forceFull && warmup) {
-      this.loading = false;
-      this.errorCarga = null;
-      void this.appWarmup.syncSection('wallet').then((res) => {
-        if (res.changed && Array.isArray(res.data)) {
-          this.participaciones = res.data.map((p: any) => ({ ...p, estado: p.estado || 'activa' }));
-          this.ultimaActualizacionLabel = 'ahora';
-        }
-      });
-      return;
-    }
-
-    this.loading = this.participaciones.length === 0;
-    this.errorCarga = null;
-    this.listQuery = { ...this.listQuery, page: 1 };
-    this.loadTrigger$.next();
-  }
-
-  private formatUpdateTime(iso?: string): string {
-    if (!iso) return 'reciente';
-    try {
-      return new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    } catch {
-      return 'reciente';
-    }
-  }
-
-  get hasMorePages(): boolean {
-    return !!this.listMeta && this.listMeta.page < this.listMeta.last_page;
-  }
-
-  cargarMasParticipaciones(): void {
-    if (!this.hasMorePages || this.loadingMore || this.loading) return;
-    const nextPage = (this.listMeta?.page || 1) + 1;
-    this.loadingMore = true;
-    this.carteraService.getParticipations({ ...this.listQuery, page: nextPage }).subscribe({
+    this.loading = true;
+    this.carteraService.getParticipations(this.listQuery).subscribe({
       next: (res) => {
-        this.loadingMore = false;
-        const nuevas = (res.participations || []).map((p: any) => ({ ...p, estado: p.estado || 'activa' }));
-        const existentes = new Set(this.participaciones.map((item: any) => item.id));
-        const unicas = nuevas.filter((item: any) => !existentes.has(item.id));
-        this.participaciones = [...this.participaciones, ...unicas];
-        this.listMeta = res.meta ?? this.listMeta;
-        this.listQuery = { ...this.listQuery, page: nextPage };
+        this.loading = false;
+        this.participaciones = (res.participations || []).map((p: any) => ({ ...p, estado: p.estado || 'activa' }));
+        this.listMeta = res.meta ?? null;
       },
       error: () => {
-        this.loadingMore = false;
-      },
+        this.loading = false;
+        this.participaciones = [];
+        this.listMeta = null;
+      }
     });
-  }
-
-  onPanelScroll(event: Event): void {
-    if (!this.hasMorePages || this.loadingMore || this.loading) return;
-    const el = event.target as HTMLElement | null;
-    if (!el) return;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
-      this.cargarMasParticipaciones();
-    }
   }
 
   onListFiltersApply(): void {
@@ -376,23 +261,6 @@ export class CarteraPage implements OnInit, OnDestroy {
     this.desgloseVisibleId = this.desgloseVisibleId === participacion.id ? null : participacion.id;
   }
 
-  mostrarInfoEstadoCobro(participacion: any, event: Event): void {
-    event.stopPropagation();
-    const entidad = participacion?.entidad || 'la entidad';
-    const premio = Number(participacion?.premio ?? 0).toFixed(2).replace('.', ',');
-
-    this.premioEnGestionModal = {
-      entidad,
-      premio,
-      esBloqueo: participacion?.block_reason !== 'funds_pending',
-      mensaje: participacion?.user_message,
-    };
-  }
-
-  cerrarModalEnGestion(): void {
-    this.premioEnGestionModal = null;
-  }
-
   getEstadoTexto(estado: string): string {
     const map: { [key: string]: string } = {
       cobrada: 'Pagada',
@@ -508,7 +376,7 @@ export class CarteraPage implements OnInit, OnDestroy {
 
   puedeRegalar(participacion: any): boolean {
     if (!participacion || participacion.is_storage) return false;
-    if (participacion.can_gift === false || participacion.is_digital === false) return false;
+    if (participacion.can_gift === false) return false;
     const e = participacion.estado || 'activa';
     if (e === 'cobrada' || e === 'donada' || e === 'caducada' || e === 'regalada' || e === 'pendiente_regalo') return false;
     if (participacion.received_from_email || participacion.gift_status === 'accepted') return false;
@@ -528,26 +396,19 @@ export class CarteraPage implements OnInit, OnDestroy {
     this.mensajeRegalo = '';
   }
 
-  isEmailRegaloValido(): boolean {
-    const email = (this.emailDestinatario || '').trim();
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-  }
-
   async enviarRegalo() {
-    if (!this.participacionParaRegalar || !this.isEmailRegaloValido()) return;
+    if (!this.participacionParaRegalar || !this.emailDestinatario.trim()) return;
     const email = this.emailDestinatario.trim();
     const ok = await this.confirmDialog(
       'Confirmar regalo',
       `¿Enviar la participación a ${email}? Asegúrate de que el correo es correcto: no podrás deshacerlo.`
     );
     if (!ok) return;
-    const entidad = this.participacionParaRegalar?.entidad || 'la entidad';
     this.carteraService.gift(this.participacionParaRegalar.id, email, this.mensajeRegalo).subscribe({
       next: (res: any) => {
         this.cerrarModalRegalo();
-        this.entidadRegaloExito = entidad;
+        this.mensajeExitoRegalo = `La participación perteneciente a ${this.participacionParaRegalar?.entidad || 'la entidad'} ha sido enviada correctamente a ${res.gifted_to_email || email}.`;
         this.emailRegaladoA = res.gifted_to_email || email;
-        this.mensajeExitoRegalo = `La participación perteneciente a ${entidad} ha sido enviada correctamente a ${this.emailRegaladoA}.`;
         this.mostrarModalExito = true;
         this.loadParticipaciones();
       },
@@ -561,15 +422,7 @@ export class CarteraPage implements OnInit, OnDestroy {
   cerrarModalExito() {
     this.mostrarModalExito = false;
     this.mensajeExitoRegalo = '';
-    this.entidadRegaloExito = '';
     this.emailRegaladoA = '';
-  }
-
-  getDonadaBadgeLabel(participacion: any): string {
-    const mod = participacion?.donation_modality;
-    if (mod === 'codigo') return 'Código';
-    if (mod === 'mixto') return 'Don/Cod';
-    return 'Donada';
   }
 
   manejarErrorImagen(event: any) {

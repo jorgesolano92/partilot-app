@@ -9,7 +9,6 @@ import { CarteraPageRoutingModule } from './cartera-routing.module';
 import { CarteraPage } from './cartera.page';
 
 import { ParticipationListFiltersModule } from '../shared/participation-list-filters/participation-list-filters.module';
-import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
@@ -18,7 +17,6 @@ import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-he
     IonicModule,
     CarteraPageRoutingModule,
     ParticipationListFiltersModule,
-    AppSheetHeaderComponent,
   ],
   declarations: [CarteraPage]
 })

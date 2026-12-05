@@ -3,7 +3,6 @@ import { Router } from '@angular/router';
 import { VentasService } from '../core/services/ventas.service';
 import { AuthService } from '../core/services/auth.service';
 import { RoleSwitchService } from '../core/services/role-switch.service';
-import { SpainLocationService } from '../core/services/spain-location.service';
 import { AlertController } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
 import { environment } from '../../environments/environment';
@@ -106,8 +105,7 @@ export class VentaPage implements OnInit {
     private ventasService: VentasService,
     public authService: AuthService,
     private alertController: AlertController,
-    private roleSwitchService: RoleSwitchService,
-    private spainLocation: SpainLocationService
+    private roleSwitchService: RoleSwitchService
   ) { }
 
   canViewUsuario(): boolean { return this.authService.canViewUsuario(); }
@@ -1143,10 +1141,6 @@ export class VentaPage implements OnInit {
       return;
     }
 
-    if (!(await this.spainLocation.requireSpainLocationForAction('registrar ventas'))) {
-      return;
-    }
-
     if (this.tipoParticipacion === 'digitales') {
       if (this.totalDigitalAvailable < 1) {
         await this.mostrarAlerta(
@@ -1322,7 +1316,8 @@ export class VentaPage implements OnInit {
     const drawDate = lottery?.draw_date
       ? new Date(lottery.draw_date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' })
       : '—';
-    this.authService.appendLocalHistorial({
+    const historial = JSON.parse(localStorage.getItem('historial') || '[]');
+    historial.unshift({
       id: res.pending_id ? `p-${res.pending_id}` : Date.now(),
       pending_id: res.pending_id ?? null,
       tipo: 'venta-digital',
@@ -1350,7 +1345,8 @@ export class VentaPage implements OnInit {
         set_number: this.setSeleccionado?.set_number ?? null,
         buyer_registration_url: res.buyer_registration_url ?? null,
       }
-    }, 'vendedor');
+    });
+    localStorage.setItem('historial', JSON.stringify(historial));
   }
 
   guardarVentaEnHistorial(res: any, desde: number, hasta: number): void {
@@ -1362,7 +1358,8 @@ export class VentaPage implements OnInit {
     const donativo = parseFloat(this.setSeleccionado?.donation_amount) || 0;
     const numeroDisplay = this.participacionUnidad || `${this.rangoDesde} - ${this.rangoHasta}`;
     const participacion = res.participation || res.sale || {};
-    this.authService.appendLocalHistorial({
+    const historial = JSON.parse(localStorage.getItem('historial') || '[]');
+    historial.unshift({
       id: Date.now(),
       tipo: 'venta',
       fecha: new Date().toISOString(),
@@ -1379,7 +1376,8 @@ export class VentaPage implements OnInit {
         numeroReferencia: participacion.reference || participacion.numero_referencia || '0000000000000000000',
         imagen: participacion.image || null
       }
-    }, 'vendedor');
+    });
+    localStorage.setItem('historial', JSON.stringify(historial));
   }
 
   private loadBuyerNotifyConfig(): void {

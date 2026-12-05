@@ -4,7 +4,6 @@ import { AlertModalService } from '../core/services/alert-modal.service';
 import { AuthService } from '../core/services/auth.service';
 import { CarteraService } from '../core/services/cartera.service';
 import { LegalService, LegalClientConfig } from '../core/services/legal.service';
-import { SpainLocationService } from '../core/services/spain-location.service';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -44,10 +43,6 @@ export class CobrarGestionarPage implements OnInit {
   datosGuardados = false; // Flag para saber si los datos fueron guardados
   
   ibanFormateado = '';
-  ibanParts: [string, string, string, string, string] = ['', '', '', '', ''];
-  readonly ibanPartLengths = [2, 4, 4, 2, 10];
-  ibanKeypadVisible = false;
-  activeIbanPartIndex = 0;
   importeTotal = 0;
   
   // Para configuración de donación
@@ -65,8 +60,7 @@ export class CobrarGestionarPage implements OnInit {
     private alertModal: AlertModalService,
     private authService: AuthService,
     private carteraService: CarteraService,
-    private legalService: LegalService,
-    private spainLocation: SpainLocationService
+    private legalService: LegalService
   ) { }
 
   ngOnInit() {
@@ -202,23 +196,6 @@ export class CobrarGestionarPage implements OnInit {
     });
   }
 
-  puedeEmitirCertificadoDonacion(): boolean {
-    const ids = Array.from(this.participacionesSeleccionadas);
-    if (ids.length === 0) return false;
-    return ids.some((id) => {
-      const p = this.participaciones.find((x) => x.id === id);
-      return p?.can_issue_donation_certificate === true;
-    });
-  }
-
-  get datosDonacionCompletos(): boolean {
-    return Boolean(
-      this.datosPersonales.nombre?.trim() &&
-      this.datosPersonales.apellidos?.trim() &&
-      this.datosPersonales.nif?.trim()
-    );
-  }
-
   private aplicarDistribucionDonacion(): void {
     this.codigoRecargaDisponible = this.puedeGenerarCodigoRecarga();
     if (this.codigoRecargaDisponible) {
@@ -253,35 +230,18 @@ export class CobrarGestionarPage implements OnInit {
     this.mostrarModalConfigDonacion = true;
   }
 
-  /** Abre el modal de datos personales solo si falta algún dato; si ya están completos, pasa directo a la cuenta bancaria. */
+  /** Abre el modal de datos personales precargando nombre, apellidos y NIF del usuario. */
   private abrirModalDatos(): void {
     this.cargarDatosPersonalesDesdeUsuario();
-    if (this.tieneDatosPersonalesCompletos()) {
-      this.datosGuardados = true;
-      this.mostrarModalCuenta = true;
-      return;
-    }
-
     this.mostrarModalDatos = true;
     this.authService.refreshToken().subscribe({
       next: (res) => {
         if (res.success && res.user) {
           this.cargarDatosPersonalesDesdeUsuario();
-          if (this.tieneDatosPersonalesCompletos() && this.mostrarModalDatos) {
-            this.mostrarModalDatos = false;
-            this.datosGuardados = true;
-            this.mostrarModalCuenta = true;
-          }
         }
       },
       error: () => {},
     });
-  }
-
-  private tieneDatosPersonalesCompletos(): boolean {
-    return !!this.datosPersonales.nombre?.trim()
-      && !!this.datosPersonales.apellidos?.trim()
-      && !!this.datosPersonales.nif?.trim();
   }
 
   /** Rellena campos vacíos con los datos del perfil (name, last_name, nif_cif). */
@@ -430,97 +390,6 @@ export class CobrarGestionarPage implements OnInit {
   cerrarModalCuenta() {
     this.mostrarModalCuenta = false;
     this.ibanFormateado = '';
-    this.ibanParts = ['', '', '', '', ''];
-    this.ibanKeypadVisible = false;
-    this.activeIbanPartIndex = 0;
-  }
-
-  get ibanCompleto(): boolean {
-    return this.ibanParts.join('').length === 22;
-  }
-
-  get ibanValidado(): boolean {
-    return this.ibanCompleto && this.validarIbanEspanol('ES' + this.ibanParts.join(''));
-  }
-
-  get ibanInvalido(): boolean {
-    return this.ibanCompleto && !this.validarIbanEspanol('ES' + this.ibanParts.join(''));
-  }
-
-  focusIbanSegment(index: number) {
-    this.activeIbanPartIndex = index;
-    this.ibanKeypadVisible = true;
-  }
-
-  pressIbanDigit(digit: string) {
-    let idx = this.activeIbanPartIndex;
-    if (this.ibanParts[idx].length >= this.ibanPartLengths[idx]) {
-      const nextEmpty = this.ibanParts.findIndex((p, i) => i > idx && p.length < this.ibanPartLengths[i]);
-      if (nextEmpty === -1) return;
-      idx = nextEmpty;
-      this.activeIbanPartIndex = idx;
-    }
-    this.ibanParts[idx] = (this.ibanParts[idx] + digit).slice(0, this.ibanPartLengths[idx]);
-    this.syncIbanFromParts();
-
-    if (this.ibanParts[idx].length >= this.ibanPartLengths[idx] && idx < 4) {
-      this.activeIbanPartIndex = idx + 1;
-    }
-  }
-
-  pressIbanBackspace() {
-    let idx = this.activeIbanPartIndex;
-    if (!this.ibanParts[idx] && idx > 0) {
-      idx = idx - 1;
-      this.activeIbanPartIndex = idx;
-    }
-    if (this.ibanParts[idx]) {
-      this.ibanParts[idx] = this.ibanParts[idx].slice(0, -1);
-      this.syncIbanFromParts();
-    }
-  }
-
-  private syncIbanFromParts() {
-    this.ibanFormateado = this.formatearIban(this.ibanParts.join(''));
-  }
-
-  onIbanPartInput(index: number, event: Event) {
-    const input = event.target as HTMLInputElement;
-    const maxLen = this.ibanPartLengths[index];
-    const clean = (input.value || '').replace(/\D/g, '').slice(0, maxLen);
-    this.ibanParts[index] = clean;
-    input.value = clean;
-    this.syncIbanFromParts();
-
-    if (clean.length >= maxLen && index < 4) {
-      const next = document.getElementById(`ibanPart${index + 1}`) as HTMLInputElement | null;
-      next?.focus();
-    }
-  }
-
-  onIbanPartKeydown(index: number, event: KeyboardEvent) {
-    if (event.key === 'Backspace' && !this.ibanParts[index] && index > 0) {
-      const prev = document.getElementById(`ibanPart${index - 1}`) as HTMLInputElement | null;
-      prev?.focus();
-    }
-  }
-
-  onIbanPaste(event: ClipboardEvent) {
-    const text = event.clipboardData?.getData('text') || '';
-    const digits = text.toUpperCase().replace(/^ES/, '').replace(/\D/g, '').slice(0, 22);
-    if (!digits) return;
-    event.preventDefault();
-    let offset = 0;
-    this.ibanPartLengths.forEach((len, idx) => {
-      this.ibanParts[idx] = digits.slice(offset, offset + len);
-      offset += len;
-    });
-    this.syncIbanFromParts();
-    const lastIdx = Math.min(4, Math.max(0, this.ibanParts.findIndex((p, i) => p.length < this.ibanPartLengths[i])));
-    setTimeout(() => {
-      const el = document.getElementById(`ibanPart${lastIdx}`) as HTMLInputElement | null;
-      el?.focus();
-    });
   }
 
   cerrarModalConfigDonacion() {
@@ -629,10 +498,6 @@ export class CobrarGestionarPage implements OnInit {
       return;
     }
 
-    if (!(await this.spainLocation.requireSpainLocationForAction('cobrar premios'))) {
-      return;
-    }
-
     const ids = Array.from(this.participacionesSeleccionadas);
     this.carteraService.registrarCobro({
       participation_ids: ids,
@@ -689,9 +554,9 @@ export class CobrarGestionarPage implements OnInit {
     }
     this.donacionConfirmPaso = 0;
     this.certificadoFiscal = false;
-    if (this.importeDonacion > 0 && this.puedeEmitirCertificadoDonacion()) {
+    if (this.importeDonacion > 0) {
       this.cargarDatosPersonalesDesdeUsuario();
-      this.mostrarModalDatos = true;
+      this.mostrarModalConfirmacionDonacion = true;
       return;
     }
     this.mostrarModalConfirmacionDonacion = true;
@@ -746,27 +611,22 @@ export class CobrarGestionarPage implements OnInit {
   }
 
   async omitirDatos() {
-    this.certificadoFiscal = false;
     this.mostrarModalDatos = false;
-    this.donacionConfirmPaso = 0;
-    this.mostrarModalConfirmacionDonacion = true;
+    await this.procesarDonacionAPI();
   }
 
   async enviarDatos() {
-    if (!this.datosDonacionCompletos) {
-      await this.alertModal.show('Datos incompletos', 'Para recibir el certificado debes indicar nombre, apellidos y NIF/NIE.');
-      return;
-    }
-    const nifLimpio = this.datosPersonales.nif.trim().toUpperCase();
-    if (!this.validarDocumentoEspanol(nifLimpio)) {
-      await this.alertModal.show('NIF/NIE no válido', 'El campo NIF/NIE no es un NIF, NIE, DNI o CIF válido.');
-      return;
+    // Validar NIF/NIE si se proporciona
+    if (this.datosPersonales.nif && this.datosPersonales.nif.trim()) {
+      const nifLimpio = this.datosPersonales.nif.trim().toUpperCase();
+      if (!this.validarDocumentoEspanol(nifLimpio)) {
+        await this.alertModal.show('NIF/NIE no válido', 'El campo NIF/NIE no es un NIF, NIE, DNI o CIF válido.');
+        return;
+      }
     }
 
-    this.certificadoFiscal = true;
     this.mostrarModalDatos = false;
-    this.donacionConfirmPaso = 0;
-    this.mostrarModalConfirmacionDonacion = true;
+    await this.procesarDonacionAPI();
   }
 
   async procesarDonacionAPI() {
@@ -816,15 +676,15 @@ export class CobrarGestionarPage implements OnInit {
         
         // Mostrar alertas de éxito
         // Si hay donación y código, mostrar primero la de donación, luego la de código
-        if (this.importeDonacion > 0 && this.importeCodigo > 0 && (this.codigoRecarga || res.codigo_pendiente)) {
+        if (this.importeDonacion > 0 && this.importeCodigo > 0 && this.codigoRecarga) {
           this.tipoMensaje = 'donacion';
           this.mostrarMensajeExito = true;
         } else if (this.importeDonacion > 0) {
           // Solo donación
           this.tipoMensaje = 'donacion';
           this.mostrarMensajeExito = true;
-        } else if (this.importeCodigo > 0 && (this.codigoRecarga || res.codigo_pendiente)) {
-          // Solo código (generado o pendiente de asignación)
+        } else if (this.importeCodigo > 0 && this.codigoRecarga) {
+          // Solo código
           this.tipoMensaje = 'codigo';
           this.mostrarMensajeExito = true;
         }
@@ -851,9 +711,6 @@ export class CobrarGestionarPage implements OnInit {
     // Si ya se mostraron ambas o solo una, limpiar todo
     this.datosPersonales = { nombre: '', apellidos: '', nif: '' };
     this.ibanFormateado = '';
-    this.ibanParts = ['', '', '', '', ''];
-    this.ibanKeypadVisible = false;
-    this.activeIbanPartIndex = 0;
     this.codigoRecarga = '';
     this.datosGuardados = false;
     this.resultadoDonacion = null;

@@ -1,142 +1,78 @@
-.search-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #f5f6f7;
-  border: 1px solid #e5e7eb;
-  border-radius: 999px;
-  padding: 10px 14px;
-  margin-top: 14px;
-  margin-bottom: 16px;
+.preguntas-content {
+  --background: #F5F6F7;
+}
 
-  .search-icon {
-    font-size: 20px;
-    color: #4b5563;
-    flex-shrink: 0;
-  }
+.preguntas-container {
+  padding: 16px;
+}
 
-  .search-input {
-    flex: 1;
-    border: none;
-    background: transparent;
-    outline: none;
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 15px;
-    font-weight: 500;
-    color: #111827;
-
-    &::placeholder {
-      color: #6b7280;
-    }
-  }
-
-  .search-clear {
-    border: none;
-    background: transparent;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-
-    .material-symbols-rounded {
-      font-size: 18px;
-      color: #6b7280;
-    }
+.search-section {
+  margin-bottom: 24px;
+  
+  ion-searchbar {
+    --background: white;
+    --border-radius: 12px;
+    --box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+    --placeholder-color: #6c757d;
+    --icon-color: #212529;
   }
 }
 
 .preguntas-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.faq-card {
-  background: #ffffff;
-  border: 1px solid #e2e5ea;
-  border-radius: 16px;
-  overflow: hidden;
-  transition: border-color 0.2s ease;
-
-  &.is-open {
-    border-color: #cbd5e1;
-
-    .faq-chevron {
-      transform: rotate(180deg);
-    }
-  }
-}
-
-.faq-trigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 14px;
-  border: none;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
+}
 
-  .faq-question {
-    flex: 1;
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 15.5px;
-    font-weight: 600;
-    line-height: 1.35;
-    color: #111827;
-  }
-
-  .faq-chevron {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: 1px solid #d1d5db;
-    background: #ffffff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: transform 0.2s ease;
-
-    .material-symbols-rounded {
-      font-size: 18px;
-      color: #374151;
+ion-accordion-group {
+  ion-accordion {
+    background: white;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+    
+    ion-item {
+      --background: transparent;
+      --padding-start: 16px;
+      --padding-end: 16px;
+      --min-height: 60px;
+      
+      ion-label {
+        h3 {
+          color: #212529;
+          font-size: 16px;
+          font-weight: 600;
+          margin: 0;
+        }
+      }
     }
   }
 }
 
-.faq-answer {
-  padding: 0 14px 14px;
-  border-top: 1px solid #f1f5f9;
-  margin-top: 2px;
-  padding-top: 12px;
-
+.respuesta-content {
+  padding: 16px;
+  
   p {
-    margin: 0;
-    font-family: 'Instrument Sans', sans-serif;
+    color: #6c757d;
     font-size: 14px;
-    line-height: 1.55;
-    color: #4b5563;
+    line-height: 1.6;
+    margin: 0;
   }
 }
 
 .empty-state {
   text-align: center;
-  padding: 40px 16px;
-
-  .empty-icon {
-    font-size: 48px;
-    color: #9ca3af;
-    margin-bottom: 8px;
+  padding: 48px 16px;
+  
+  ion-icon {
+    color: #6c757d;
+    font-size: 64px;
+    margin-bottom: 16px;
   }
-
+  
   p {
-    margin: 0;
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 15px;
-    color: #6b7280;
+    color: #6c757d;
+    font-size: 16px;
   }
 }
+

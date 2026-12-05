@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
 import {
   ActionPerformed,
@@ -9,11 +8,9 @@ import {
   PushNotificationSchema,
   Token,
 } from '@capacitor/push-notifications';
-import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { BehaviorSubject, EMPTY, Observable, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { SessionTokenService } from './session-token.service';
-import { InAppNotificationsService } from './in-app-notifications.service';
 
 const STORAGE_KEY = 'fcm_device_token';
 
@@ -27,15 +24,10 @@ export class PushNotificationsService {
 
   /** Último token de dispositivo (FCM en Android). */
   readonly deviceToken$ = new BehaviorSubject<string | null>(null);
-  private readonly foregroundSubject = new Subject<PushNotificationSchema>();
-  readonly foregroundNotification$ = this.foregroundSubject.asObservable();
 
   constructor(
     private http: HttpClient,
-    private router: Router,
-    private toastController: ToastController,
-    private sessionToken: SessionTokenService,
-    private inAppNotifications: InAppNotificationsService
+    private router: Router
   ) {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -68,7 +60,7 @@ export class PushNotificationsService {
         if (v) {
           localStorage.setItem(STORAGE_KEY, v);
           this.deviceToken$.next(v);
-          this.syncTokenWithBackend().subscribe();
+          this.syncTokenWithBackend();
         }
       });
       await PushNotifications.addListener('registrationError', (err) => {
@@ -93,126 +85,68 @@ export class PushNotificationsService {
 
   /**
    * Envía el token al backend si hay sesión y `environment.fcmDeviceRegisterPath` está definido.
-   * Devuelve `true` si se sincronizó correctamente (o no aplica en web/sin endpoint), `false` si falló o falta token en nativo.
+   * Cuerpo JSON: `{ fcm_token: string }` (ajusta el backend a este nombre o cambia aquí).
    */
-  syncTokenWithBackend(): Observable<boolean> {
+  syncTokenWithBackend(): void {
     const path = environment.fcmDeviceRegisterPath;
     if (!path) {
-      return of(true);
+      return;
     }
-    const authToken = this.sessionToken.getToken();
+    const authToken = localStorage.getItem('token');
     const deviceToken = this.deviceToken$.value;
-    if (!authToken) {
-      return of(false);
-    }
-    if (!deviceToken) {
-      return of(!Capacitor.isNativePlatform());
+    if (!authToken || !deviceToken) {
+      return;
     }
     const base = environment.apiUrl.replace(/\/$/, '');
     const rel = path.replace(/^\//, '');
     const url = `${base}/${rel}`;
     const platform = Capacitor.getPlatform();
-    return this.http.post(url, { fcm_token: deviceToken, platform }).pipe(
-      map(() => true),
-      catchError((err) => {
-        console.warn('[Push] No se pudo registrar el token en el servidor:', err);
-        return of(false);
-      })
-    );
+    this.http
+      .post(url, { fcm_token: deviceToken, platform })
+      .pipe(
+        catchError((err) => {
+          console.warn('[Push] No se pudo registrar el token en el servidor:', err);
+          return EMPTY;
+        })
+      )
+      .subscribe();
   }
 
   /**
    * Elimina este dispositivo en el servidor (misma API Bearer que el resto).
-   * Devuelve `true` si se desregistró (o no aplica), `false` si falló en el servidor.
+   * Debe llamarse antes de invalidar la sesión en el logout.
    */
-  unregisterFromBackend(): Observable<boolean> {
+  unregisterFromBackend(): Observable<unknown> {
     const path = environment.fcmDeviceUnregisterPath;
     if (!path) {
-      return of(true);
+      return of(null);
     }
-    const authToken = this.sessionToken.getToken();
+    const authToken = localStorage.getItem('token');
     const deviceToken = this.deviceToken$.value || localStorage.getItem(STORAGE_KEY);
-    if (!authToken) {
-      return of(false);
-    }
-    if (!deviceToken) {
-      return of(!Capacitor.isNativePlatform());
+    if (!authToken || !deviceToken) {
+      return of(null);
     }
     const base = environment.apiUrl.replace(/\/$/, '');
     const url = `${base}/${path.replace(/^\//, '')}`;
     return this.http.post(url, { fcm_token: deviceToken }).pipe(
-      map(() => true),
       catchError((err) => {
         console.warn('[Push] No se pudo eliminar el token en el servidor:', err);
-        return of(false);
+        return of(null);
       })
     );
   }
 
   private onForegroundNotification(n: PushNotificationSchema): void {
-    console.info('[Push] Notificación recibida en primer plano');
-    this.foregroundSubject.next(n);
-
-    if (this.sessionToken.getToken()) {
-      this.inAppNotifications.unreadCount().subscribe({
-        next: (r) => {
-          if (r?.success && typeof r.count === 'number') {
-            try {
-              localStorage.setItem('notificaciones_unread_server', String(r.count));
-            } catch {
-              /* ignore */
-            }
-          }
-        },
-        error: () => {
-          /* ignore */
-        },
-      });
+    // Aquí puedes mostrar un toast Ionic o actualizar estado global
+    if (n.title || n.body) {
+      console.info('[Push] Notificación (primer plano):', n.title, n.body, n.data);
     }
-
-    const data = n.data as Record<string, unknown> | undefined;
-    void this.presentForegroundToast(n.title || 'Nueva notificación', n.body || '', data);
-  }
-
-  private async presentForegroundToast(
-    header: string,
-    message: string,
-    data?: Record<string, unknown>
-  ): Promise<void> {
-    const toast = await this.toastController.create({
-      header,
-      message,
-      duration: 4500,
-      position: 'top',
-      cssClass: ['partilot-toast', 'partilot-toast-ok'],
-      buttons: [
-        {
-          text: 'Ver',
-          handler: () => {
-            this.openNotificationTarget(data, true);
-          },
-        },
-      ],
-    });
-    await toast.present();
   }
 
   /** Al pulsar la notificación: prioriza `notification_id` → modal en bandeja; si no, `url`/`route`. */
   private onNotificationOpened(a: ActionPerformed): void {
     const data = a.notification?.data as Record<string, unknown> | undefined;
-    this.openNotificationTarget(data, false);
-  }
-
-  private openNotificationTarget(
-    data: Record<string, unknown> | undefined,
-    fallbackToInbox: boolean
-  ): void {
-    if (!data) {
-      if (fallbackToInbox) {
-        void this.router.navigate(['/tabs/notificaciones']);
-      }
-      return;
-    }
+    if (!data) return;
     const nid = data['notification_id'] ?? data['notificationId'];
     if (nid != null && String(nid).trim() !== '') {
       void this.router.navigate(['/tabs/notificaciones'], {
@@ -224,10 +158,6 @@ export class PushNotificationsService {
     const raw = data['url'] ?? data['route'];
     if (typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//')) {
       void this.router.navigateByUrl(raw);
-      return;
-    }
-    if (fallbackToInbox) {
-      void this.router.navigate(['/tabs/notificaciones']);
     }
   }
 }

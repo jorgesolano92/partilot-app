@@ -84,21 +84,12 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: #0b4ea2;
-
-  .loteria-globe {
-    width: 28px;
-    height: 30px;
-    flex-shrink: 0;
-  }
-
+  
   .logo-text-small {
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.05;
-    color: #0b4ea2;
-    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: #212529;
+    text-align: right;
     white-space: nowrap;
   }
 }
@@ -106,25 +97,25 @@
 .resultados-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .resultado-card {
-  background: #ffffff;
-  border: 1px solid #e2e5ea;
-  border-radius: 16px;
-  padding: 12px 10px;
-  transition: border-color 0.2s ease;
-
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  
   &.expandido {
-    border-color: #cbd5e1;
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
   }
 }
 
 .card-content {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   cursor: pointer;
   user-select: none;
 }
@@ -133,11 +124,10 @@
   flex-shrink: 0;
 
   .lottery-icon {
-    width: 42px;
-    height: 42px;
+    width: 50px;
+    height: 50px;
     object-fit: contain;
     display: block;
-    border-radius: 10px;
   }
 }
 
@@ -193,253 +183,107 @@
 
 .resultado-info {
   flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
-.resultado-top-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-
+.resultado-header {
   .sorteo-text {
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 14px;
-    font-weight: 500;
-    color: #374151;
+    font-size: 16px;
+    font-weight: 600;
+    color: #212529;
   }
 }
 
 .resultado-fecha {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  font-family: 'Instrument Sans', sans-serif;
+  gap: 6px;
   font-size: 14px;
-  font-weight: 500;
-  color: #374151;
-
-  .fecha-icon {
+  color: #6c757d;
+  
+  ion-icon {
     font-size: 16px;
-    color: #374151;
   }
 }
 
 .resultado-numeros {
   .numero-ganador {
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 18px;
-    color: #111827;
-    font-weight: 700;
-    letter-spacing: -0.45px;
+    font-size: 13px;
+    color: #212529;
+    font-weight: 500;
+    font-family: monospace;
+    letter-spacing: 0.3px;
     display: flex;
     align-items: center;
     gap: 2px;
-    flex-wrap: wrap;
-
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    
     .premio {
-      font-weight: 700;
+      font-weight: 600;
     }
-
+    
     .separador {
-      color: #111827;
-      font-weight: 700;
+      color: #6c757d;
+      margin: 0 2px;
     }
-
+    
     .extracciones {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
-      margin-left: 4px;
-
-      .r-label,
+      gap: 0;
+      margin-left: 2px;
+      
+      .r-label {
+        font-weight: 600;
+        color: #212529;
+        margin-right: 2px;
+      }
+      
       .r-numeros {
-        font-weight: 700;
-        color: #111827;
+        color: #6c757d;
       }
     }
   }
 }
 
 .resultado-arrow {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid #d1d5db;
-  background: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-
+  
   ion-icon {
-    font-size: 14px;
-    color: #4b5563;
+    font-size: 24px;
+    color: #6c757d;
   }
 }
 
 .resultado-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  margin-top: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #E9ECEF;
 }
 
-.action-pill-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border: none;
-  border-radius: 999px;
-  background: #f3f4f6;
-  color: #374151;
-  font-family: 'Instrument Sans', sans-serif;
-  font-size: 14px;
+.action-button {
+  flex: 1;
+  height: 44px;
+  --border-radius: 12px;
+  --border-color: #E9ECEF;
+  --color: #212529;
   font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-
-  .pill-icon {
-    font-size: 18px;
-    color: #374151;
-  }
-
-  &:active {
-    background: #e5e7eb;
-  }
-}
-
-.escrutinio-view {
-  display: flex;
-  flex-direction: column;
-}
-
-.close-escrutinio-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: none;
-  background: #111827;
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-
-  .material-symbols-rounded {
-    font-size: 18px;
-    color: #ffffff;
-  }
-}
-
-.escrutinio-decimo-wrap {
-  display: flex;
-  justify-content: center;
-  margin: 4px 0 20px;
-
-  .escrutinio-decimo-img {
-    width: 100%;
-    max-width: 245px;
-    border-radius: 8px;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
-    display: block;
-    object-fit: contain;
-  }
-}
-
-.escrutinio-section-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-
-  .premios-titulo {
-    margin: 0;
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 17px;
-    font-weight: 500;
-    color: #111827;
-  }
-
-  .listas-oficiales-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 14px;
-    border: none;
-    border-radius: 999px;
-    background: #f3f4f6;
-    color: #374151;
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 1;
-    cursor: pointer;
-
-    .material-symbols-rounded {
-      font-size: 18px;
-      color: #374151;
+  text-transform: none;
+  font-size: 14px;
+  
+  &.escrutinio-button,
+  &.manual-button {
+    --background: white;
+    
+    ion-icon {
+      font-size: 20px;
+      margin-right: 8px;
     }
-  }
-}
-
-.escrutinio-premios-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.premio-card {
-  background: #f5f6f7;
-  border-radius: 16px;
-  padding: 16px 20px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-
-  .premio-card-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  .premio-label {
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 18px;
-    font-weight: 500;
-    color: #111827;
-  }
-
-  .premio-numero {
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 28px;
-    font-weight: 700;
-    line-height: 1.1;
-    color: #111827;
-    letter-spacing: 0.3px;
-
-    &.premio-numero-lista {
-      font-size: 22px;
-      line-height: 1.25;
-    }
-  }
-
-  .premio-importe {
-    font-family: 'Instrument Sans', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    color: #374151;
   }
 }
 

@@ -1,216 +1,164 @@
-<app-sheet-header [showBack]="true" [customBack]="true" (backClick)="volver()"></app-sheet-header>
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button *ngIf="paso !== 'elegir'"></ion-back-button>
+      <ion-button fill="clear" (click)="volver()" *ngIf="paso === 'elegir'">
+        <ion-icon name="arrow-back"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title></ion-title>
+    <div class="header-content">
+      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+    </div>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" routerLink="/tabs/notificaciones">
+        <ion-icon name="notifications-outline"></ion-icon>
+      </ion-button>
+      <ion-button fill="clear" (click)="cerrar()">
+        <ion-icon name="close"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
 
-<ion-content class="digitalizar-content app-sheet-content">
-  <div class="digitalizar-container app-sheet-container">
-    <div class="app-sheet-panel">
+<ion-content [fullscreen]="true" class="digitalizar-content">
+  <div class="digitalizar-container">
 
     <div class="loading-section" *ngIf="loading">
       <ion-spinner name="crescent"></ion-spinner>
       <p>{{ participacion ? 'Añadiendo a tu cartera...' : 'Buscando...' }}</p>
     </div>
 
-    <!-- Paso: Elegir escanear, añadir manualmente o vincular con código -->
+    <!-- Paso: Elegir escanear o añadir manualmente (solo referencia) -->
     <div class="paso-block" *ngIf="paso === 'elegir' && !loading">
-      <div class="section-header">
-        <h1 class="page-title">
-          <span class="material-symbols-rounded title-icon" aria-hidden="true">qr_code_2</span>
-          <span>Digitalizar / Vincular</span>
-        </h1>
-        <p class="page-subtitle">Elige cómo quieres añadir tu participación</p>
-      </div>
-
-      <div class="option-cards">
-        <button type="button" class="option-pill is-primary" (click)="abrirEscaner()">
-          <span class="material-symbols-rounded option-icon" aria-hidden="true">qr_code_scanner</span>
-          <div class="option-text">
-            <span class="option-title">Escanear código</span>
-            <span class="option-desc">Lee el QR de tu participación física</span>
-          </div>
-        </button>
-
-        <button type="button" class="option-pill" (click)="irAManual()">
-          <span class="material-symbols-rounded option-icon" aria-hidden="true">edit_note</span>
-          <div class="option-text">
-            <span class="option-title">Añadir manualmente</span>
-            <span class="option-desc">Introduce solo el número de referencia</span>
-          </div>
-        </button>
-
-        <button type="button" class="option-pill" (click)="irAVincular()">
-          <span class="material-symbols-rounded option-icon" aria-hidden="true">link</span>
-          <div class="option-text">
-            <span class="option-title">Vincular con código</span>
-            <span class="option-desc">Usa el código de tu compra digital</span>
-          </div>
-        </button>
-      </div>
-    </div>
-
-    <!-- Paso: Vincular con código -->
-    <div class="paso-block" *ngIf="paso === 'vincular' && !loading">
-      <div class="section-header">
-        <h1 class="page-title">
-          <span class="material-symbols-rounded title-icon" aria-hidden="true">link</span>
-          <span>Código de vinculación</span>
-        </h1>
-        <p class="page-subtitle">Introduce el código que te dio el vendedor al adquirir participaciones digitales (no uses 0, o ni O).</p>
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="codigo-vinculacion-input">Código de vinculación</label>
-        <div class="input-wrap">
-          <span class="material-symbols-rounded input-icon" aria-hidden="true">key</span>
-          <ion-input
-            id="codigo-vinculacion-input"
-            class="input-field"
-            [(ngModel)]="codigoVinculacion"
-            type="text"
-            placeholder="Ej: Ab3K9m"
-            autocapitalize="characters"
-            (keyup.enter)="vincularPorCodigo()"></ion-input>
-        </div>
-      </div>
-      <ion-button
-        class="btn-block primary"
-        expand="block"
-        (click)="vincularPorCodigo()"
-        [disabled]="!codigoVinculacion.trim() || vinculandoCodigo">
-        <ion-spinner *ngIf="vinculandoCodigo" name="crescent"></ion-spinner>
-        <span *ngIf="!vinculandoCodigo" class="material-symbols-rounded btn-icon" aria-hidden="true">link</span>
-        <span *ngIf="!vinculandoCodigo">Vincular participaciones</span>
+      <h2 class="section-title">Digitalizar Participación</h2>
+      <p class="section-subtitle">Escanea el QR o introduce solo el número de referencia</p>
+      <ion-button class="btn-block primary" expand="block" (click)="abrirEscaner()">
+        <ion-icon name="qr-code-outline" slot="start"></ion-icon>
+        Escanear código
+      </ion-button>
+      <ion-button class="btn-block outline" expand="block" (click)="irAManual()">
+        <ion-icon name="create-outline" slot="start"></ion-icon>
+        Añadir manualmente (solo referencia)
       </ion-button>
     </div>
 
     <!-- Paso: Entrada manual (solo referencia) -->
     <div class="paso-block" *ngIf="paso === 'manual' && !loading">
-      <div class="section-header">
-        <h1 class="page-title">
-          <span class="material-symbols-rounded title-icon" aria-hidden="true">edit_note</span>
-          <span>Número de referencia</span>
-        </h1>
-        <p class="page-subtitle">Solo necesitas el número de referencia; los datos se obtienen automáticamente.</p>
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="referencia-manual-input">Referencia</label>
-        <div class="input-wrap">
-          <span class="material-symbols-rounded input-icon" aria-hidden="true">tag</span>
-          <ion-input
-            id="referencia-manual-input"
-            class="input-field"
-            [(ngModel)]="referenciaManual"
-            type="text"
-            placeholder="Ej: 0000000000000000000"
-            (keyup.enter)="buscarPorReferencia()"></ion-input>
-        </div>
-      </div>
+      <h2 class="section-title">Número de referencia</h2>
+      <p class="section-subtitle">Solo necesitas el número de referencia; los datos se obtienen automáticamente</p>
+      <ion-item class="input-item">
+        <ion-label position="floating">Referencia</ion-label>
+        <ion-input
+          [(ngModel)]="referenciaManual"
+          type="text"
+          placeholder="Ej: 0000000000000000000"
+          (keyup.enter)="buscarPorReferencia()"></ion-input>
+      </ion-item>
       <ion-button class="btn-block primary" expand="block" (click)="buscarPorReferencia()">
-        <span class="material-symbols-rounded btn-icon" aria-hidden="true">search</span>
-        <span>Buscar y ver datos</span>
+        Buscar y ver datos
+      </ion-button>
+      <ion-button class="btn-block outline" expand="block" (click)="volver()">
+        Volver
       </ion-button>
     </div>
 
-    <!-- Paso: Detalle de la participación -->
+    <!-- Paso: Detalle de la participación (panel 3) -->
     <div class="paso-block detalle-block" *ngIf="paso === 'detalle' && participacion && !loading">
-      <div class="detalle-top-row">
-        <div class="section-header">
-          <h1 class="page-title">
-            <span class="material-symbols-rounded title-icon" aria-hidden="true">qr_code_2</span>
-            <span>{{ canManage ? 'Gestionar Participación' : 'Digitalizar Participación' }}</span>
-          </h1>
-          <p class="page-subtitle">Gestiona tus participaciones</p>
-        </div>
-        <button type="button" class="btn-close-circle" (click)="cerrar()" aria-label="Cerrar">
-          <span class="material-symbols-rounded" aria-hidden="true">close</span>
-        </button>
-      </div>
+      <h2 class="section-title">{{ canManage ? 'Gestionar Participación' : 'Digitalizar Participación' }}</h2>
+      <p class="section-subtitle">Gestiona tus participaciones</p>
 
-      <h2 class="entidad-title">{{ participacion.entidad }}</h2>
+      <div class="entidad-badge">{{ participacion.entidad }}</div>
+
+      <div class="estado-sorteo-badge" *ngIf="participacion.draw_status_label"
+           [class.sorteado]="participacion.draw_status === 'completed'"
+           [class.pendiente]="participacion.draw_status !== 'completed'">
+        {{ participacion.draw_status_label }}
+        <span *ngIf="participacion.draw_status === 'completed' && participacion.has_won"> · Premio €{{ participacion.premio | number:'1.2-2' }}</span>
+        <span *ngIf="participacion.draw_status === 'completed' && !participacion.has_won"> · Sin premio</span>
+      </div>
 
       <div class="ticket-image-wrap" *ngIf="participationImageUrl()">
         <img [src]="participationImageUrl()" [alt]="participacion.entidad" class="ticket-image">
       </div>
-
       <div class="ticket-number">{{ participacion.numeroReservado || participacion.numero }}</div>
 
-      <div class="estado-sorteo-wrap" *ngIf="participacion.draw_status === 'completed'">
-        <span class="estado-sorteo-badge sorteado">
-          {{ participacion.draw_status_label }}
-          <span *ngIf="participacion.has_won"> · Premio {{ participacion.premio | number:'1.2-2' }}€</span>
-          <span *ngIf="!participacion.has_won"> · Sin premio</span>
-        </span>
-      </div>
-
       <div class="detalle-box">
-        <div class="detalle-line">
+        <div class="detalle-row">
           <span class="detalle-label">Fecha Sorteo:</span>
-          <strong class="detalle-value">{{ participacion.fechaSorteo || '—' }}</strong>
+          <span class="detalle-value">{{ participacion.fechaSorteo || '—' }}</span>
         </div>
-        <div class="detalle-line">
+        <div class="detalle-row">
           <span class="detalle-label">Importe Jugado:</span>
-          <strong class="detalle-value">{{ (participacion.importeJugado ?? 0) | number:'1.2-2' }}€</strong>
+          <span class="detalle-value">€{{ (participacion.importeJugado ?? 0) | number:'1.2-2' }}</span>
         </div>
-        <div class="detalle-line">
+        <div class="detalle-row">
           <span class="detalle-label">Donativo:</span>
-          <strong class="detalle-value">{{ (participacion.donativo ?? 0) | number:'1.2-2' }}€</strong>
+          <span class="detalle-value">€{{ (participacion.donativo ?? 0) | number:'1.2-2' }}</span>
         </div>
-        <div class="detalle-line">
+        <div class="detalle-row">
           <span class="detalle-label">Importe total:</span>
-          <strong class="detalle-value">{{ (participacion.importeTotal ?? 0) | number:'1.2-2' }}€</strong>
+          <span class="detalle-value">€{{ (participacion.importeTotal ?? 0) | number:'1.2-2' }}</span>
+        </div>
+        <div class="detalle-row">
+          <span class="detalle-label">Nº:</span>
+          <span class="detalle-value">{{ participacion.numeroParticipacion || '—' }}</span>
+        </div>
+        <div class="detalle-row">
+          <span class="detalle-label">Nº Referencia:</span>
+          <span class="detalle-value">{{ participacion.numeroReferencia || '—' }}</span>
         </div>
       </div>
 
-      <p class="ref-italic-line">
-        Nº: {{ participacion.numeroParticipacion || '—' }} - Nº Referencia: {{ participacion.numeroReferencia || '—' }}
-      </p>
+      <p class="mensaje-ya-posees" *ngIf="status === 'already_mine'">Ya la posees en tu cartera.</p>
+      <p class="mensaje-ya-posees" *ngIf="status === 'view_only' && mensajeError">{{ mensajeError }}</p>
 
-      <p class="mensaje-estado" *ngIf="status === 'already_mine'">Ya la posees en tu cartera.</p>
-      <p class="mensaje-estado is-info" *ngIf="(status === 'already_other' || status === 'view_only') && mensajeError">{{ mensajeError }}</p>
+      <div class="notice-box" *ngIf="canDigitalize">
+        <p class="notice-text">{{ digitalizationNotice }}</p>
+        <label class="notice-check">
+          <input type="checkbox" [(ngModel)]="confirmDigitalizeChecked">
+          Entiendo que la digitalización es irreversible.
+        </label>
+      </div>
 
-      <button
-        type="button"
+      <ion-button
         class="btn-digitalizar"
+        expand="block"
         *ngIf="canDigitalize"
-        (click)="onDigitalizarClick()">
+        [disabled]="!confirmDigitalizeChecked"
+        (click)="confirmarDigitalizar()">
         Digitalizar
-      </button>
+      </ion-button>
 
-      <button
-        type="button"
-        class="btn-digitalizar"
+      <div class="notice-box storage-box" *ngIf="canStoreInWarehouse">
+        <p class="notice-text">{{ storageNotice }}</p>
+        <label class="notice-check">
+          <input type="checkbox" [(ngModel)]="confirmStorageChecked">
+          Entiendo que no se digitaliza y solo podré consultar el premio.
+        </label>
+      </div>
+
+      <ion-button
+        class="btn-almacen"
+        expand="block"
+        fill="outline"
+        *ngIf="canStoreInWarehouse"
+        [disabled]="!confirmStorageChecked"
+        (click)="confirmarAlmacen()">
+        Guardar en almacén
+      </ion-button>
+
+      <ion-button
+        class="btn-digitalizar gestionar-button"
+        expand="block"
         *ngIf="canManage"
         (click)="gestionarParticipacion()">
         Gestionar participación
-      </button>
-    </div>
+      </ion-button>
+
+      <ion-button class="btn-block outline" expand="block" (click)="volver()">
+        Volver
+      </ion-button>
     </div>
   </div>
 </ion-content>
-
-<!-- Popup aviso al digitalizar participación física -->
-<div class="aviso-modal-overlay" *ngIf="mostrarAvisoDigitalizar" (click)="cerrarAvisoDigitalizar()">
-  <div class="aviso-modal-card" (click)="$event.stopPropagation()">
-    <div class="aviso-modal-icon">
-      <span class="material-symbols-rounded" aria-hidden="true">info</span>
-    </div>
-    <h3 class="aviso-modal-title">Aviso importante</h3>
-    <p class="aviso-modal-text">
-      El valor de esta participación sigue estando en el <strong>papel físico</strong>. No la elimines ni la tires bajo ningún concepto, ya que si la entidad realiza el pago de forma presencial tendrás que presentar la participación física.
-    </p>
-    <p class="aviso-modal-subtext">
-      Quedará guardada en tu cartera a efectos informativos y no se podrá regalar.
-    </p>
-
-    <label class="aviso-checkbox">
-      <input type="checkbox" [(ngModel)]="noVolverAMostrarAviso">
-      <span>No volver a mostrar</span>
-    </label>
-
-    <div class="aviso-modal-actions">
-      <button type="button" class="aviso-btn cancel" (click)="cerrarAvisoDigitalizar()">
-        Cancelar
-      </button>
-      <button type="button" class="aviso-btn confirm" (click)="confirmarAvisoDigitalizar()">
-        Aceptar
-      </button>
-    </div>
-  </div>
-</div>

@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { AlertModalService } from '../core/services/alert-modal.service';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController } from '@ionic/angular';
 import { CarteraService } from '../core/services/cartera.service';
 import { BiometricService } from '../core/services/biometric.service';
 import { environment } from '../../environments/environment';
@@ -14,19 +14,14 @@ import { environment } from '../../environments/environment';
 })
 export class DigitalizarParticipacionPage implements OnInit {
 
-  paso: 'elegir' | 'escanear' | 'manual' | 'vincular' | 'detalle' = 'elegir';
+  paso: 'elegir' | 'escanear' | 'manual' | 'detalle' = 'elegir';
   referenciaManual = '';
-  codigoVinculacion = '';
-  vinculandoCodigo = false;
   participacion: any = null;
   walletOptions: any = null;
   digitalizationNotice = '';
   storageNotice = '';
   confirmDigitalizeChecked = false;
   confirmStorageChecked = false;
-  mostrarAvisoDigitalizar = false;
-  noVolverAMostrarAviso = false;
-  private readonly skipWarningStorageKey = 'partilot_skip_digitalize_warning';
   status: 'can_link' | 'already_mine' | 'already_other' | 'not_found' | 'view_only' | null = null;
   mensajeError = '';
   loading = false;
@@ -37,8 +32,7 @@ export class DigitalizarParticipacionPage implements OnInit {
     private route: ActivatedRoute,
     private carteraService: CarteraService,
     private biometricService: BiometricService,
-    private alertController: AlertController,
-    private toastController: ToastController
+    private alertController: AlertController
   ) { }
 
   ngOnInit() {
@@ -84,44 +78,6 @@ export class DigitalizarParticipacionPage implements OnInit {
     this.mensajeError = '';
   }
 
-  irAVincular() {
-    this.paso = 'vincular';
-    this.codigoVinculacion = '';
-    this.participacion = null;
-    this.status = null;
-    this.mensajeError = '';
-  }
-
-  vincularPorCodigo() {
-    const code = this.codigoVinculacion.trim();
-    if (!code || this.vinculandoCodigo) {
-      return;
-    }
-    this.vinculandoCodigo = true;
-    this.carteraService.claimPendingDigitalByCode(code).subscribe({
-      next: async (res) => {
-        this.vinculandoCodigo = false;
-        if (res.success) {
-          this.carteraService.notifyParticipacionesChanged();
-          const detalle = res.entity ? ` (${res.entity})` : '';
-          await this.mostrarAlerta(
-            'Participaciones vinculadas',
-            res.message || `Se han añadido ${res.quantity ?? ''} participación(es) a tu cartera${detalle}.`
-          );
-          this.codigoVinculacion = '';
-          this.router.navigate(['/tabs/tab1']);
-        } else {
-          await this.mostrarAlerta('Error', res.message || 'No se pudo vincular el código.');
-        }
-      },
-      error: async (err) => {
-        this.vinculandoCodigo = false;
-        const msg = err?.error?.message || 'Código no válido o ya utilizado.';
-        await this.mostrarAlerta('Error', msg);
-      },
-    });
-  }
-
   async buscarPorReferencia() {
     const ref = this.referenciaManual.trim();
     if (!ref) {
@@ -144,7 +100,7 @@ export class DigitalizarParticipacionPage implements OnInit {
         this.status = res.status || null;
         this.mensajeError = res.message || '';
         this.paso = 'detalle';
-        if (this.status === 'not_found' || (this.status === 'already_other' && !this.participacion)) {
+        if (this.status === 'not_found' || this.status === 'already_other') {
           await this.mostrarAlerta(
             this.status === 'not_found' ? 'No encontrada' : 'No se puede vincular',
             this.mensajeError
@@ -175,51 +131,28 @@ export class DigitalizarParticipacionPage implements OnInit {
     });
   }
 
-  onDigitalizarClick() {
-    if (!this.participacion?.referencia || this.status !== 'can_link') return;
+  async confirmarDigitalizar() {
+    if (!this.participacion?.referencia || this.status !== 'can_link' || !this.confirmDigitalizeChecked) return;
 
-    const skipWarning = localStorage.getItem(this.skipWarningStorageKey) === '1';
-    if (skipWarning) {
-      this.ejecutarDigitalizacion();
-      return;
-    }
-
-    this.noVolverAMostrarAviso = false;
-    this.mostrarAvisoDigitalizar = true;
-  }
-
-  cerrarAvisoDigitalizar() {
-    this.mostrarAvisoDigitalizar = false;
-  }
-
-  confirmarAvisoDigitalizar() {
-    if (this.noVolverAMostrarAviso) {
-      localStorage.setItem(this.skipWarningStorageKey, '1');
-    }
-    this.mostrarAvisoDigitalizar = false;
-    this.ejecutarDigitalizacion();
-  }
-
-  private ejecutarDigitalizacion() {
-    if (!this.participacion?.referencia || this.status !== 'can_link') return;
+    const ok = await this.mostrarConfirmacion(
+      'Confirmar digitalización',
+      `${this.digitalizationNotice}\n\n¿Quieres digitalizar esta participación?`
+    );
+    if (!ok) return;
 
     this.loading = true;
     this.carteraService.linkToWallet(this.participacion.referencia).subscribe({
       next: async () => {
         this.loading = false;
         this.carteraService.notifyParticipacionesChanged();
-        await this.mostrarToastExito('Participación añadida a tu cartera');
-        this.router.navigate(['/tabs/tab1']);
+        await this.mostrarAlerta('Listo', 'Participación digitalizada y añadida a tu cartera.');
+        this.reiniciarFlujo();
       },
       error: async (err) => {
         this.loading = false;
         await this.mostrarAlerta('Error', err.error?.message || 'No se pudo añadir.');
       }
     });
-  }
-
-  async confirmarDigitalizar() {
-    this.onDigitalizarClick();
   }
 
   async confirmarAlmacen() {
@@ -305,9 +238,6 @@ export class DigitalizarParticipacionPage implements OnInit {
     } else if (this.paso === 'manual') {
       this.paso = 'elegir';
       this.referenciaManual = '';
-    } else if (this.paso === 'vincular') {
-      this.paso = 'elegir';
-      this.codigoVinculacion = '';
     } else {
       this.router.navigate(['/tabs/tab1']);
     }
@@ -333,17 +263,6 @@ export class DigitalizarParticipacionPage implements OnInit {
 
   async mostrarAlerta(header: string, message: string) {
     await this.alertModal.show(header, message);
-  }
-
-  private async mostrarToastExito(message: string) {
-    const toast = await this.toastController.create({
-      message,
-      duration: 2400,
-      position: 'bottom',
-      icon: 'checkmark-circle',
-      cssClass: 'partilot-toast',
-    });
-    await toast.present();
   }
 
   async mostrarConfirmacion(header: string, message: string): Promise<boolean> {

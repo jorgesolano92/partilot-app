@@ -1,14 +1,9 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { EMPTY, Subject } from 'rxjs';
-import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { LotteryService } from '../core/services/lottery.service';
 import { AuthService } from '../core/services/auth.service';
 import { RoleSwitchService } from '../core/services/role-switch.service';
-import { AppWarmupService } from '../core/services/app-warmup.service';
-import { ExternalLinkService } from '../core/services/external-link.service';
 import { refreshWithLoadingWatch } from '../core/utils/ion-refresher.util';
-import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-resultados',
@@ -16,18 +11,12 @@ import { environment } from '../../environments/environment';
   styleUrls: ['./resultados.page.scss'],
   standalone: false,
 })
-export class ResultadosPage implements OnInit, OnDestroy {
+export class ResultadosPage implements OnInit {
 
   resultados: any[] = [];
   rolActual: 'usuario' | 'vendedor' | 'gestor' = 'usuario';
   loading = false;
-  errorCarga: string | null = null;
-  private readonly resultsCacheKey = 'partilot_resultados_cache';
-  private readonly loadTrigger$ = new Subject<void>();
-  private readonly destroy$ = new Subject<void>();
   resultadoExpandidoId: number | null = null;
-  escrutinioResultado: any = null;
-  mostrarModalListasOficiales = false;
   mostrarModalPedreas = false;
   pedreasParaModal: string[] | null = null;
   nombreSorteoPedreas = '';
@@ -36,39 +25,12 @@ export class ResultadosPage implements OnInit, OnDestroy {
     private router: Router,
     private lotteryService: LotteryService,
     public authService: AuthService,
-    private roleSwitchService: RoleSwitchService,
-    private appWarmup: AppWarmupService,
-    private externalLinkService: ExternalLinkService
+    private roleSwitchService: RoleSwitchService
   ) { }
 
   ngOnInit() {
     this.detectarRol();
-
-    this.loadTrigger$
-      .pipe(
-        switchMap(() =>
-          this.lotteryService.getResults().pipe(
-            catchError((error) => {
-              console.error('Error cargando resultados:', error);
-              this.loading = false;
-              this.aplicarFallbackResultados();
-              return EMPTY;
-            })
-          )
-        ),
-        takeUntil(this.destroy$)
-      )
-      .subscribe((lotteries: any[]) => {
-        this.resultados = this.mapLotteriesToResultados(lotteries);
-        this.loading = false;
-        this.errorCarga = null;
-        this.guardarCacheResultados(this.resultados);
-      });
-  }
-
-  ngOnDestroy() {
-    this.destroy$.next();
-    this.destroy$.complete();
+    this.loadResultados();
   }
 
   ionViewWillEnter() {
@@ -77,7 +39,7 @@ export class ResultadosPage implements OnInit, OnDestroy {
   }
 
   handleRefresh(event: CustomEvent): void {
-    refreshWithLoadingWatch(event, () => this.loading, () => this.loadResultados(true));
+    refreshWithLoadingWatch(event, () => this.loading, () => this.loadResultados());
   }
 
   detectarRol() {
@@ -111,38 +73,12 @@ export class ResultadosPage implements OnInit, OnDestroy {
     });
   }
 
-  loadResultados(forceFull = false) {
-    const warmup = this.appWarmup.getCachedResults();
-    if (this.resultados.length === 0) {
-      if (warmup && warmup.length > 0) {
-        this.resultados = this.mapLotteriesToResultados(warmup);
-      } else {
-        const cached = this.leerCacheResultados();
-        if (cached && cached.items.length > 0) {
-          this.resultados = cached.items;
-        }
-      }
-    }
-
-    if (!forceFull && warmup) {
-      this.loading = false;
-      this.errorCarga = null;
-      void this.appWarmup.syncSection('results').then((res) => {
-        if (res.changed && Array.isArray(res.data)) {
-          this.resultados = this.mapLotteriesToResultados(res.data);
-          this.guardarCacheResultados(this.resultados);
-        }
-      });
-      return;
-    }
-
-    this.loading = this.resultados.length === 0;
-    this.errorCarga = null;
-    this.loadTrigger$.next();
-  }
-
-  private mapLotteriesToResultados(lotteries: any[]): any[] {
-    return lotteries.map((lottery: any) => {
+  async loadResultados() {
+    this.loading = true;
+    try {
+      this.lotteryService.getResults().subscribe({
+        next: (lotteries: any[]) => {
+          this.resultados = lotteries.map((lottery: any) => {
             // Extraer información de los resultados
             const resultado = lottery.result || {};
             
@@ -182,9 +118,6 @@ export class ResultadosPage implements OnInit, OnDestroy {
             }
 
             // Listas para el detalle: premios formateados (1º-5º); extracciones tal cual vienen del décimo en BD (sin quitar ceros)
-            const tercerosPremiosRawLista = this.extraerNumeros(resultado?.terceros_premios).map(n => n.padStart(5, '0'));
-            const cuartosPremiosRawLista = this.extraerNumeros(resultado?.cuartos_premios).map(n => n.padStart(5, '0'));
-            const quintosPremiosRawLista = this.extraerNumeros(resultado?.quintos_premios).map(n => n.padStart(5, '0'));
             const tercerosPremiosLista = this.extraerNumeros(resultado?.terceros_premios).map(n => this.formatearNumero(n));
             const cuartosPremiosLista = this.extraerNumeros(resultado?.cuartos_premios).map(n => this.formatearNumero(n));
             const quintosPremiosLista = this.extraerNumeros(resultado?.quintos_premios).map(n => this.formatearNumero(n));
@@ -215,18 +148,10 @@ export class ResultadosPage implements OnInit, OnDestroy {
               anio: anio,
               fecha: fechaSorteo,
               fechaCompleta: lottery.draw_date,
-              officialListBaseUrl: lottery.official_list_base_url || null,
-              officialListPdfUrl: lottery.official_list_pdf_url || lottery.result?.official_list_pdf_url || null,
-              imageUrl: this.getImageUrl(lottery.image),
               primerPremio: primerPremio ? this.formatearNumero(primerPremio) : null,
-              primerPremioRaw: primerPremio ? primerPremio.toString().trim().padStart(5, '0') : null,
-              primerPremioImporte: this.extraerImportePremio(resultado?.primer_premio, lottery, 'primer'),
               segundoPremio: segundoPremio ? this.formatearNumero(segundoPremio) : null,
-              segundoPremioRaw: segundoPremio ? segundoPremio.toString().trim().padStart(5, '0') : null,
-              segundoPremioImporte: this.extraerImportePremio(resultado?.segundo_premio, lottery, 'segundo'),
               tercerPremio: tercerPremio ? this.formatearNumero(tercerPremio) : null,
               extracciones: extracciones,
-              reintegroImporte: this.extraerImportePremio(resultado?.reintegros, lottery, 'reintegro'),
               fraccion: fraccion,
               serie: serie,
               tipoSorteo: lottery.lottery_type?.name || lottery.lotteryType?.name || '',
@@ -234,12 +159,6 @@ export class ResultadosPage implements OnInit, OnDestroy {
               expandido: false,
               todosLosResultados: resultado,
               // Listas para el detalle (todos los premios)
-              tercerosPremiosRawLista,
-              cuartosPremiosRawLista,
-              quintosPremiosRawLista,
-              terceroPremioImporte: this.extraerImportePremio(resultado?.terceros_premios, lottery, 'otro'),
-              cuartoPremioImporte: this.extraerImportePremio(resultado?.cuartos_premios, lottery, 'otro'),
-              quintoPremioImporte: this.extraerImportePremio(resultado?.quintos_premios, lottery, 'otro'),
               tercerosPremiosLista,
               cuartosPremiosLista,
               quintosPremiosLista,
@@ -251,39 +170,18 @@ export class ResultadosPage implements OnInit, OnDestroy {
               pedreasLista
             };
           });
-  }
-
-  private leerCacheResultados(): { items: any[]; updatedAt: string } | null {
-    try {
-      const raw = localStorage.getItem(this.resultsCacheKey);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as { items: any[]; updatedAt: string };
-      return parsed && Array.isArray(parsed.items) ? parsed : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private guardarCacheResultados(items: any[]): void {
-    try {
-      localStorage.setItem(
-        this.resultsCacheKey,
-        JSON.stringify({ items, updatedAt: new Date().toISOString() })
-      );
-    } catch {
-      /* ignore */
-    }
-  }
-
-  private aplicarFallbackResultados(): void {
-    const cached = this.leerCacheResultados();
-    if (cached && cached.items.length > 0) {
-      this.resultados = cached.items;
-      const hora = new Date(cached.updatedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      this.errorCarga = `No hemos podido actualizar los resultados. Mostramos los últimos publicados (${hora}).`;
-    } else {
+          this.loading = false;
+        },
+        error: (error) => {
+          console.error('Error cargando resultados:', error);
+          this.resultados = [];
+          this.loading = false;
+        }
+      });
+    } catch (error) {
+      console.error('Error cargando resultados:', error);
       this.resultados = [];
-      this.errorCarga = 'No hemos podido cargar los resultados. Comprueba tu conexión e inténtalo de nuevo.';
+      this.loading = false;
     }
   }
 
@@ -333,127 +231,6 @@ export class ResultadosPage implements OnInit, OnDestroy {
 
   estaExpandido(resultado: any): boolean {
     return this.resultadoExpandidoId === resultado.id;
-  }
-
-  verEscrutinio(resultado: any, event: Event): void {
-    event.stopPropagation();
-    this.escrutinioResultado = resultado;
-  }
-
-  cerrarEscrutinio(): void {
-    this.escrutinioResultado = null;
-    this.mostrarModalListasOficiales = false;
-  }
-
-  volverDesdeHeader(): void {
-    if (this.escrutinioResultado) {
-      this.cerrarEscrutinio();
-      return;
-    }
-    void this.router.navigateByUrl(this.authService.getHomeTabHref());
-  }
-
-  abrirListasOficiales(): void {
-    const r = this.escrutinioResultado;
-    if (!r) return;
-
-    if (r.officialListPdfUrl && String(r.officialListPdfUrl).toLowerCase().includes('.pdf')) {
-      void this.externalLinkService.open(r.officialListPdfUrl);
-      return;
-    }
-
-    const defaultBase =
-      'https://www.loteriasyapuestas.es/f/loterias/documentos/Loter%C3%ADa%20Nacional/listas%20de%20premios/SM_LISTAOFICIAL.A';
-    let cleanBase = (r.officialListBaseUrl || defaultBase).trim();
-    if (cleanBase.includes('SM_LISTAOFICIAL.A')) {
-      cleanBase = cleanBase.split('SM_LISTAOFICIAL.A')[0] + 'SM_LISTAOFICIAL.A';
-    } else if (!cleanBase.endsWith('.A')) {
-      cleanBase = defaultBase;
-    }
-
-    let year = new Date().getFullYear();
-    if (r.fechaCompleta) {
-      const parsed = new Date(r.fechaCompleta);
-      if (!Number.isNaN(parsed.getTime())) {
-        year = parsed.getFullYear();
-      }
-    } else if (r.anio) {
-      const cleanAnio = String(r.anio).replace(/\D/g, '');
-      if (cleanAnio.length === 2) year = Number('20' + cleanAnio);
-      else if (cleanAnio.length === 4) year = Number(cleanAnio);
-    }
-
-    const numSorteo = String(r.numero || '').replace(/\D/g, '').padStart(3, '0');
-    if (numSorteo && numSorteo !== '000') {
-      const pdfUrl = `${cleanBase}${year}.S${numSorteo}.pdf`;
-      void this.externalLinkService.open(pdfUrl);
-      return;
-    }
-
-    this.mostrarModalListasOficiales = true;
-  }
-
-  cerrarListasOficiales(): void {
-    this.mostrarModalListasOficiales = false;
-  }
-
-  getImageUrl(imagePath: string | null | undefined): string | null {
-    if (!imagePath) return null;
-    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-      return imagePath;
-    }
-    const apiBaseUrl = environment.apiUrl.replace(/\/api\/?$/, '');
-    const normalized = imagePath.replace(/^storage\/?/, '');
-    return encodeURI(`${apiBaseUrl}/uploads/${normalized}`);
-  }
-
-  esSorteoNavidad(resultado: any): boolean {
-    const tipo = (resultado?.tipoSorteo || '').toLowerCase();
-    const nombre = (resultado?.nombreCompleto || '').toLowerCase();
-    return tipo.includes('navidad') || nombre.includes('navidad');
-  }
-
-  esSorteoNino(resultado: any): boolean {
-    if (this.esSorteoNavidad(resultado)) return false;
-    const tipo = (resultado?.tipoSorteo || '').toLowerCase();
-    const nombre = (resultado?.nombreCompleto || '').toLowerCase();
-    return tipo.includes('niño') || tipo.includes('nino') || nombre.includes('niño') || nombre.includes('nino');
-  }
-
-  private extraerImportePremio(val: any, lottery: any, tipo: 'primer' | 'segundo' | 'reintegro' | 'otro'): number | null {
-    let rawPrize: any = null;
-    if (Array.isArray(val) && val.length > 0) {
-      rawPrize = val[0]?.prize ?? null;
-    } else if (val && typeof val === 'object') {
-      rawPrize = val.prize ?? null;
-    }
-
-    if (rawPrize !== null && rawPrize !== undefined && !Number.isNaN(Number(rawPrize))) {
-      const euros = Number(rawPrize) / 100;
-      if (euros > 0) return euros;
-    }
-
-    if (tipo === 'reintegro' && lottery?.ticket_price != null && !Number.isNaN(Number(lottery.ticket_price))) {
-      const price = Number(lottery.ticket_price);
-      if (price > 0) return price;
-    }
-
-    return null;
-  }
-
-  formatImporte(amount: number | null | undefined): string {
-    if (amount === null || amount === undefined || Number.isNaN(Number(amount))) return '';
-    return Number(amount).toLocaleString('es-ES', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2
-    });
-  }
-
-  irAComprobarManual(resultado: any, event: Event): void {
-    event.stopPropagation();
-    this.router.navigate(['/tabs/comprobar-numero'], {
-      queryParams: { lotteryId: resultado.id }
-    });
   }
 
   abrirModalPedreas(resultado: any): void {

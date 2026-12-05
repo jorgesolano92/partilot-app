@@ -12,7 +12,6 @@ export class PreguntasFrecuentesPage implements OnInit {
   preguntas: any[] = [];
   preguntasFiltradas: any[] = [];
   terminoBusqueda: string = '';
-  expandedIndex: number | null = null;
 
   constructor(public authService: AuthService) { }
 
@@ -75,17 +74,7 @@ export class PreguntasFrecuentesPage implements OnInit {
     this.preguntasFiltradas = this.preguntas;
   }
 
-  togglePregunta(index: number) {
-    this.expandedIndex = this.expandedIndex === index ? null : index;
-  }
-
-  limpiarBusqueda() {
-    this.terminoBusqueda = '';
-    this.buscar();
-  }
-
   buscar() {
-    this.expandedIndex = null;
     if (!this.terminoBusqueda || this.terminoBusqueda.trim() === '') {
       this.preguntasFiltradas = this.preguntas;
       return;

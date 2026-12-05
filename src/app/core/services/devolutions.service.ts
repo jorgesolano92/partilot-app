@@ -119,4 +119,86 @@ export class DevolutionsService {
       body
     );
   }
+
+  acceptDevolution(devolutionId: number): Observable<{
+    success: boolean;
+    message?: string;
+    seller_accepted_at?: string;
+    pdf_url?: string;
+  }> {
+    return this.http.post<{
+      success: boolean;
+      message?: string;
+      seller_accepted_at?: string;
+      pdf_url?: string;
+    }>(`${this.base}/${devolutionId}/accept`, {});
+  }
+
+  signDevolution(
+    devolutionId: number,
+    sellerSignature: string
+  ): Observable<{
+    success: boolean;
+    message?: string;
+    seller_signed_at?: string;
+    pdf_url?: string;
+  }> {
+    return this.http.post<{
+      success: boolean;
+      message?: string;
+      seller_signed_at?: string;
+      pdf_url?: string;
+    }>(`${this.base}/${devolutionId}/sign`, { seller_signature: sellerSignature });
+  }
+
+  sendSignedEmail(
+    devolutionId: number,
+    email?: string | null
+  ): Observable<{ success: boolean; message?: string }> {
+    return this.http.post<{ success: boolean; message?: string }>(
+      `${this.base}/${devolutionId}/send-signed-email`,
+      email ? { email } : {}
+    );
+  }
+
+  acceptSellerSettlement(settlementId: number): Observable<{
+    success: boolean;
+    message?: string;
+    seller_accepted_at?: string;
+    pdf_url?: string | null;
+  }> {
+    return this.http.post<{
+      success: boolean;
+      message?: string;
+      seller_accepted_at?: string;
+      pdf_url?: string | null;
+    }>(`${this.base}/seller-settlements/${settlementId}/accept`, {});
+  }
+
+  signSellerSettlement(
+    settlementId: number,
+    sellerSignature: string
+  ): Observable<{
+    success: boolean;
+    message?: string;
+    seller_signed_at?: string;
+    pdf_url?: string | null;
+  }> {
+    return this.http.post<{
+      success: boolean;
+      message?: string;
+      seller_signed_at?: string;
+      pdf_url?: string | null;
+    }>(`${this.base}/seller-settlements/${settlementId}/sign`, { seller_signature: sellerSignature });
+  }
+
+  sendSellerSettlementSignedEmail(
+    settlementId: number,
+    email?: string | null
+  ): Observable<{ success: boolean; message?: string }> {
+    return this.http.post<{ success: boolean; message?: string }>(
+      `${this.base}/seller-settlements/${settlementId}/send-signed-email`,
+      email ? { email } : {}
+    );
+  }
 }

@@ -1,13 +1,9 @@
-import { Location } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AlertController, MenuController, ToastController } from '@ionic/angular';
-import { Subject, finalize } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
-import { environment } from '../../environments/environment';
+import { AlertController, ToastController } from '@ionic/angular';
+import { finalize } from 'rxjs';
 import { AuthService } from '../core/services/auth.service';
 import { RoleSwitchService } from '../core/services/role-switch.service';
-import { PushNotificationsService } from '../core/services/push-notifications.service';
 import {
   ApiNotificationRow,
   InAppNotificationsService,
@@ -43,7 +39,7 @@ export interface AppNotificacion {
   styleUrls: ['./notificaciones.page.scss'],
   standalone: false,
 })
-export class NotificacionesPage implements OnInit, OnDestroy {
+export class NotificacionesPage implements OnInit {
 
   notificaciones: AppNotificacion[] = [];
   notificacionesFiltradas: AppNotificacion[] = [];
@@ -55,48 +51,19 @@ export class NotificacionesPage implements OnInit, OnDestroy {
 
   modalAbierto = false;
   notificacionModal: AppNotificacion | null = null;
-  private readonly destroy$ = new Subject<void>();
 
   constructor(
     private router: Router,
     private route: ActivatedRoute,
-    private location: Location,
-    private menuCtrl: MenuController,
     private alertController: AlertController,
     private toastController: ToastController,
     public authService: AuthService,
     private inAppNotifications: InAppNotificationsService,
-    private roleSwitchService: RoleSwitchService,
-    private pushNotificationsService: PushNotificationsService
+    private roleSwitchService: RoleSwitchService
   ) {}
-
-  abrirMenu(): void {
-    void this.menuCtrl.open('main-menu');
-  }
-
-  volver(): void {
-    if (window.history.length > 1) {
-      this.location.back();
-      return;
-    }
-    void this.router.navigateByUrl(this.getDefaultBackHref());
-  }
-
-  getImageUrl(imagePath: string | null | undefined): string {
-    if (!imagePath) return '';
-    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) return imagePath;
-    const base = environment.apiUrl.replace(/\/api\/?$/, '');
-    const normalized = (imagePath || '').replace(/^storage\/?/, '');
-    return `${base}/storage/${normalized}`;
-  }
 
   ngOnInit(): void {
     this.detectarRol();
-    this.pushNotificationsService.foregroundNotification$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => {
-        this.cargarNotificaciones();
-      });
     this.route.queryParams.subscribe((params) => {
       const invitationKey = typeof params['invitation'] === 'string' ? params['invitation'] : '';
       if (invitationKey) {
@@ -113,11 +80,6 @@ export class NotificacionesPage implements OnInit, OnDestroy {
         }
       }
     });
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 
   ionViewWillEnter(): void {
@@ -195,21 +157,6 @@ export class NotificacionesPage implements OnInit, OnDestroy {
         n.assignmentState === 'sent' ||
         Boolean(n.roleInvitationKey))
     );
-  }
-
-  esInvitacionGestor(n: AppNotificacion | null): boolean {
-    return (
-      !!n &&
-      n.tipo === 'manager_invitation' &&
-      (n.actionable === true ||
-        n.assignmentState === 'pending' ||
-        n.assignmentState === 'sent' ||
-        Boolean(n.roleInvitationKey))
-    );
-  }
-
-  esInvitacionRol(n: AppNotificacion | null): boolean {
-    return this.esInvitacionVendedor(n) || this.esInvitacionGestor(n);
   }
 
   puedeGestionarTipo(tipo: string): boolean {
@@ -385,10 +332,10 @@ export class NotificacionesPage implements OnInit, OnDestroy {
   private abrirDesdeInvitacion(key: string): void {
     const tryOpen = async () => {
       const target =
-        this.notificaciones.find((n) => n.roleInvitationKey === key && this.esInvitacionRol(n)) ??
+        this.notificaciones.find((n) => n.roleInvitationKey === key && this.esInvitacionVendedor(n)) ??
         this.notificaciones.find((n) => n.roleInvitationKey === key);
 
-      if (target && this.esInvitacionRol(target)) {
+      if (target && this.esInvitacionVendedor(target)) {
         this.notificacionModal = target;
         this.modalAbierto = true;
         this.marcarLeida(target);

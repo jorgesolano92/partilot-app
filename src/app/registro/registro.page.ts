@@ -14,16 +14,12 @@ import { isAtLeastAge, MIN_GAMBLING_AGE } from '../core/utils/age.util';
 export class RegistroPage implements OnInit {
   email = '';
   password = '';
+  passwordConfirm = '';
   readonly minPasswordLength = 8;
   fechaNacimiento = '';
-  fechaNacimientoLabel = '';
-  isDateOpen = false;
-  readonly defaultBirthDate = '1995-01-01';
-  readonly maxBirthDate = new Date().toISOString().slice(0, 10);
   aceptarCondiciones = false;
   loading = false;
   showPassword = false;
-  errorMessage = '';
   legalConfig: LegalClientConfig | null = null;
   legalConfigLoaded = false;
 
@@ -47,64 +43,62 @@ export class RegistroPage implements OnInit {
     }
   }
 
+  get registrationLabel(): string {
+    return (
+      this.legalConfig?.registration?.checkbox_label ||
+      'He leído y acepto los Términos y Condiciones de Uso, la Política de Privacidad y el Marco Legal Integral de PARTILOT.'
+    );
+  }
+
   get canSubmit(): boolean {
     return (
       !this.loading &&
       this.aceptarCondiciones &&
       !!this.email.trim() &&
       !!this.password &&
+      !!this.passwordConfirm &&
       !!this.fechaNacimiento
     );
+  }
+
+  get passwordTooShort(): boolean {
+    return !!this.password && this.password.length < this.minPasswordLength;
+  }
+
+  get passwordMismatch(): boolean {
+    return !!this.passwordConfirm && this.password !== this.passwordConfirm;
   }
 
   togglePassword() {
     this.showPassword = !this.showPassword;
   }
 
-  clearError() {
-    this.errorMessage = '';
-  }
-
-  openDateModal() {
-    this.isDateOpen = true;
-  }
-
-  onDateChange(event: CustomEvent) {
-    const raw = event?.detail?.value;
-    if (!raw) {
-      return;
-    }
-    const isoDate = String(raw).slice(0, 10);
-    this.fechaNacimiento = isoDate;
-    const [year, month, day] = isoDate.split('-');
-    this.fechaNacimientoLabel = year && month && day ? `${day}/${month}/${year}` : isoDate;
-    this.clearError();
-    this.isDateOpen = false;
-  }
-
   async onSubmit() {
-    if (!this.email.trim()) {
-      this.errorMessage = 'Introduce el email de acceso';
-      return;
-    }
-    if (!this.password) {
-      this.errorMessage = 'Introduce la contraseña';
+    if (!this.email.trim() || !this.password) {
+      await this.mostrarAlerta('Atención', 'Introduce email y contraseña.');
       return;
     }
     if (this.password.length < this.minPasswordLength) {
-      this.errorMessage = `La contraseña debe tener al menos ${this.minPasswordLength} caracteres`;
+      await this.mostrarAlerta('Atención', `La contraseña debe tener al menos ${this.minPasswordLength} caracteres.`);
+      return;
+    }
+    if (this.password !== this.passwordConfirm) {
+      await this.mostrarAlerta('Atención', 'Las contraseñas no coinciden.');
       return;
     }
     if (!this.fechaNacimiento) {
-      this.errorMessage = 'Introduce tu fecha de nacimiento';
+      await this.mostrarAlerta('Atención', 'Introduce tu fecha de nacimiento.');
       return;
     }
     if (!isAtLeastAge(this.fechaNacimiento, MIN_GAMBLING_AGE)) {
-      this.errorMessage = `Debes tener al menos ${MIN_GAMBLING_AGE} años para registrarte en PARTILOT`;
+      await this.mostrarAlerta(
+        'Acceso restringido',
+        `Debes tener al menos ${MIN_GAMBLING_AGE} años para registrarte en PARTILOT. El juego está prohibido a menores.`
+      );
       return;
     }
     if (!this.aceptarCondiciones) {
-      this.errorMessage = 'Debes aceptar las Condiciones de uso';
+      await this.mostrarAlerta('Atención', 'Debes aceptar las condiciones de uso antes de crear la cuenta.');
       return;
     }
 
@@ -120,12 +114,9 @@ export class RegistroPage implements OnInit {
           this.router.navigate(['/login'], { replaceUrl: true });
           return;
         }
-        void this.router.navigate(['/biometric-setup'], {
-          replaceUrl: true,
-          state: { email: this.email.trim(), password: this.password },
-        });
+        this.authService.navigateToDefaultHome('/tabs/tab3');
       },
-      error: (err) => {
+      error: async (err) => {
         this.loading = false;
         const errors = err.error?.errors as Record<string, string[]> | undefined;
         const message =
@@ -133,7 +124,7 @@ export class RegistroPage implements OnInit {
           (errors
             ? ([] as string[]).concat(...Object.values(errors)).join(' ')
             : 'Error al registrar. Intenta de nuevo.');
-        this.errorMessage = message;
+        await this.mostrarAlerta('Error', message);
       },
     });
   }
@@ -142,10 +133,12 @@ export class RegistroPage implements OnInit {
     this.router.navigate(['/login']);
   }
 
-  verCondiciones(event: Event) {
-    event.preventDefault();
-    event.stopPropagation();
-    this.router.navigate(['/condiciones-legales']);
+  abrirDocumento(slug: string) {
+    this.router.navigate(['/documento-legal'], { queryParams: { slug } });
+  }
+
+  verCondiciones() {
+    this.abrirDocumento('terminos-y-condiciones');
   }
 
   private async mostrarAlerta(header: string, message: string) {

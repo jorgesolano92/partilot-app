@@ -1,15 +1,31 @@
-<app-sheet-header
-  [showBack]="(showTacosList && !showTacoDetail && entities.length > 1) || showTacoDetail"
-  [customBack]="true"
-  (backClick)="showTacoDetail ? backToTacos() : backToEntities()">
-</app-sheet-header>
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button *ngIf="showTacosList && !showTacoDetail && entities.length > 1" fill="clear" (click)="backToEntities()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button *ngIf="showTacoDetail" fill="clear" (click)="backToTacos()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title></ion-title>
+    <div class="header-content">
+      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+    </div>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" routerLink="/tabs/notificaciones">
+        <ion-icon name="notifications-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
+  </ion-toolbar>
+</ion-header>
 
-<ion-content class="participaciones-content app-sheet-content">
+<ion-content [fullscreen]="true" class="participaciones-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
-  <div class="participaciones-page-container app-sheet-container">
-    <div class="app-sheet-panel">
+  <div class="participaciones-page-container">
     <!-- Selector de rol (Usuario/Vendedor/Gestor) - solo opciones permitidas -->
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
       <ion-button 
@@ -274,7 +290,6 @@
         <h2>Participaciones</h2>
         <p>No tienes acceso a esta sección.</p>
       </div>
-    </div>
     </div>
   </div>
 </ion-content>

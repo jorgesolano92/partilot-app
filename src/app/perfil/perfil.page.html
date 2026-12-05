@@ -1,255 +1,122 @@
-<app-sheet-header [showBack]="true" [defaultBackHref]="authService.getHomeTabHref()"></app-sheet-header>
-
-<ion-content class="perfil-content app-sheet-content">
-  <div class="perfil-container app-sheet-container">
-    <div class="app-sheet-panel perfil-panel">
-      <!-- Cabecera de perfil -->
-      <div class="perfil-hero">
-        <button
-          type="button"
-          class="avatar-upload-btn"
-          (click)="triggerAvatarUpload()"
-          [disabled]="uploadingAvatar"
-          aria-label="Cambiar foto de perfil">
-          <img *ngIf="usuarioImagenUrl" [src]="usuarioImagenUrl" [alt]="usuario.nombre" (error)="onUserImageError()" class="avatar-photo" />
-          <span *ngIf="!usuarioImagenUrl" class="material-symbols-rounded avatar-camera-icon" aria-hidden="true">add_a_photo</span>
-          <ion-spinner *ngIf="uploadingAvatar" name="crescent" class="avatar-spinner"></ion-spinner>
-        </button>
-        <input #avatarInput type="file" accept="image/*" hidden (change)="onAvatarSelected($event)" />
-
-        <h2 class="user-name">{{ usuario.nombre || 'Usuario' }}</h2>
-        <p class="user-email">{{ usuario.correo || '' }}</p>
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="authService.getHomeTabHref()"></ion-back-button>
+    </ion-buttons>
+    <ion-title>
+      <div class="header-content">
+        <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
       </div>
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" routerLink="/tabs/notificaciones">
+        <ion-icon name="notifications-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
+  </ion-toolbar>
+</ion-header>
 
-      <!-- Tarjeta General -->
-      <div class="perfil-card">
-        <div class="card-top-row">
-          <h3 class="card-title">General</h3>
-          <div class="card-actions" *ngIf="!editMode">
-            <button type="button" class="btn-editar-pill" (click)="toggleEdit()">
-              <span class="material-symbols-rounded" aria-hidden="true">edit_square</span>
-              <span>Editar</span>
-            </button>
-          </div>
-          <div class="card-actions" *ngIf="editMode">
-            <button type="button" class="btn-cancelar-pill" (click)="toggleEdit()" [disabled]="saving">
-              Cancelar
-            </button>
-            <button type="button" class="btn-guardar-pill" (click)="saveProfile()" [disabled]="saving">
-              {{ saving ? 'Guardando...' : 'Guardar' }}
-            </button>
-          </div>
-        </div>
-
-        <div class="fields-stack">
-          <div class="pill-field" [class.is-editable]="editMode">
-            <span class="material-symbols-rounded field-icon" aria-hidden="true">person</span>
-            <input
-              type="text"
-              [(ngModel)]="form.name"
-              placeholder="Nombre"
-              [readonly]="!editMode"
-              aria-label="Nombre" />
-          </div>
-
-          <div class="pill-field" [class.is-editable]="editMode">
-            <span class="material-symbols-rounded field-icon" aria-hidden="true">person</span>
-            <input
-              type="text"
-              [(ngModel)]="form.last_name"
-              placeholder="Primer Apellido"
-              [readonly]="!editMode"
-              aria-label="Primer Apellido" />
-          </div>
-
-          <div class="pill-field" [class.is-editable]="editMode">
-            <span class="material-symbols-rounded field-icon" aria-hidden="true">person</span>
-            <input
-              type="text"
-              [(ngModel)]="form.last_name2"
-              placeholder="Segundo Apellido"
-              [readonly]="!editMode"
-              aria-label="Segundo Apellido" />
-          </div>
-
-          <div class="pill-field" [class.is-editable]="editMode">
-            <span class="material-symbols-rounded field-icon" aria-hidden="true">mail</span>
-            <input
-              type="email"
-              [(ngModel)]="form.email"
-              placeholder="Email"
-              [readonly]="!editMode"
-              aria-label="Email" />
-          </div>
-
-          <div class="pill-field" [class.is-editable]="editMode">
-            <span class="material-symbols-rounded field-icon" aria-hidden="true">smartphone</span>
-            <input
-              type="tel"
-              [(ngModel)]="form.phone"
-              placeholder="Teléfono"
-              [readonly]="!editMode"
-              aria-label="Teléfono" />
-          </div>
-
-          <div class="pill-field pill-field-readonly" (click)="onLockedFieldTap('fecha de nacimiento')">
-            <span class="material-symbols-rounded field-icon" aria-hidden="true">calendar_today</span>
-            <input
-              type="text"
-              [value]="birthdayLabel"
-              placeholder="Fecha de nacimiento"
-              readonly
-              aria-label="Fecha de nacimiento" />
-          </div>
-
-          <div class="pill-field" [class.is-editable]="editMode && !dniLocked" (click)="dniLocked && onLockedFieldTap('DNI / NIF')">
-            <span class="material-symbols-rounded field-icon" aria-hidden="true">badge</span>
-            <input
-              type="text"
-              [(ngModel)]="form.nif_cif"
-              placeholder="DNI / NIF"
-              [readonly]="!editMode || dniLocked"
-              aria-label="DNI o NIF" />
-          </div>
-        </div>
+<ion-content [fullscreen]="true" class="perfil-content">
+  <div class="perfil-container">
+    <!-- Información del usuario -->
+    <div class="user-info-card figma-card">
+      <div class="avatar-container">
+        <ion-avatar class="user-avatar">
+          <img *ngIf="usuarioImagenUrl" [src]="usuarioImagenUrl" [alt]="usuario.nombre" (error)="onUserImageError()" />
+          <ion-icon *ngIf="!usuarioImagenUrl" name="person" size="large"></ion-icon>
+        </ion-avatar>
       </div>
+      <h2 class="user-name">{{ usuario.nombre || 'Usuario' }}</h2>
+      <p class="user-email">{{ usuario.correo || '' }}</p>
+    </div>
 
-      <!-- Tarjeta Notificaciones -->
-      <div class="perfil-card">
-        <h3 class="card-title card-title-spaced">Notificaciones</h3>
+    <!-- Menú de opciones Vendedor -->
+    <div class="menu-section" *ngIf="esVendedor">
+      <h3 class="section-title">Panel de Vendedor</h3>
+      <ion-item button class="menu-item" (click)="goToVendedor()">
+        <ion-icon name="storefront" slot="start"></ion-icon>
+        <ion-label>Inicio colaborador</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
 
-        <div class="toggle-list">
-          <div class="toggle-row">
-            <div class="toggle-left">
-              <span class="material-symbols-rounded toggle-icon" aria-hidden="true">chat_bubble_outline</span>
-              <span class="toggle-label">Notificaciones Push</span>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              class="partilot-switch"
-              [class.is-on]="pushNotificationsEnabled"
-              [attr.aria-checked]="pushNotificationsEnabled"
-              aria-label="Notificaciones Push"
-              (click)="onPushToggle()">
-              <span class="switch-knob"></span>
-            </button>
-          </div>
+      <ion-item button class="menu-item" (click)="goToVenta()">
+        <ion-icon name="cart" slot="start"></ion-icon>
+        <ion-label>Entregar</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
 
-          <div class="toggle-row">
-            <div class="toggle-left">
-              <span class="material-symbols-rounded toggle-icon" aria-hidden="true">campaign</span>
-              <span class="toggle-label">Campañas Promocionales</span>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              class="partilot-switch"
-              [class.is-on]="promoCampaignsEnabled"
-              [attr.aria-checked]="promoCampaignsEnabled"
-              aria-label="Campañas Promocionales"
-              (click)="onPromoToggle()">
-              <span class="switch-knob"></span>
-            </button>
-          </div>
+      <ion-item button class="menu-item" (click)="goToGestorParticipaciones()">
+        <ion-icon name="list" slot="start"></ion-icon>
+        <ion-label>Gestionar Participaciones</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
 
-          <div class="toggle-row" *ngIf="biometricReady">
-            <div class="toggle-left">
-              <span class="material-symbols-rounded toggle-icon" aria-hidden="true">fingerprint</span>
-              <span class="toggle-label">Acceso Biométrico</span>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              class="partilot-switch"
-              [class.is-on]="biometricEnabled"
-              [attr.aria-checked]="biometricEnabled"
-              aria-label="Acceso Biométrico"
-              (click)="onBiometricToggle()">
-              <span class="switch-knob"></span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <ion-item button class="menu-item" (click)="goToConfigVenta()">
+        <ion-icon name="settings" slot="start"></ion-icon>
+        <ion-label>Configuración de entregas</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
 
-      <!-- Cerrar Cuenta -->
-      <div class="cerrar-cuenta-section">
-        <h3 class="cerrar-titulo">Cerrar Cuenta</h3>
-        <p class="cerrar-sub">¿Deseas cerrar tu cuenta de usuario?</p>
-        <p class="cerrar-aviso">
-          Todos los datos asociados a tu cuenta serán eliminados de manera permanente, ¿Estas Seguro?
-        </p>
-        <button type="button" class="btn-eliminar-cuenta" (click)="goToEliminarCuenta()">
-          <span class="material-symbols-rounded" aria-hidden="true">delete</span>
-          <span>Eliminar</span>
-        </button>
-      </div>
+      <ion-item button class="menu-item danger-item" (click)="goToEliminarCuenta()">
+        <ion-icon name="trash-outline" slot="start" color="danger"></ion-icon>
+        <ion-label color="danger">Eliminar cuenta</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
+    </div>
+
+    <!-- Menú de opciones Usuario -->
+    <div class="menu-section" *ngIf="!esVendedor">
+      <ion-item class="menu-item biometric-setting-item" lines="none" *ngIf="biometricReady">
+        <ion-icon [name]="biometricIcon" slot="start"></ion-icon>
+        <ion-label>Acceso biométrico</ion-label>
+        <ion-toggle slot="end" [checked]="biometricEnabled" (ionChange)="onBiometricToggle($event)"></ion-toggle>
+      </ion-item>
+
+      <ion-item button class="menu-item" (click)="goToDigitalizarParticipacion()">
+        <ion-icon name="camera" slot="start"></ion-icon>
+        <ion-label>Digitalizar Participación</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
+
+      <ion-item button class="menu-item" (click)="goToRegalarParticipacion()">
+        <ion-icon name="gift" slot="start"></ion-icon>
+        <ion-label>Regalar Participación</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
+
+      <ion-item button class="menu-item" (click)="goToMovimientos()">
+        <ion-icon name="receipt" slot="start"></ion-icon>
+        <ion-label>Movimientos</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
+
+      <ion-item button class="menu-item" (click)="goToNotificaciones()">
+        <ion-icon name="notifications" slot="start"></ion-icon>
+        <ion-label>Notificaciones</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
+    </div>
+
+    <!-- Sección de Ayuda (solo para usuarios normales) -->
+    <div class="menu-section" *ngIf="!esVendedor">
+      <ion-item button class="menu-item" (click)="goToPreguntasFrecuentes()">
+        <ion-icon name="help-circle" slot="start"></ion-icon>
+        <ion-label>Preguntas Frecuentes</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
+
+      <ion-item button class="menu-item" (click)="goToCondicionesLegales()">
+        <ion-icon name="document-text" slot="start"></ion-icon>
+        <ion-label>Condiciones Legales</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
+
+      <ion-item button class="menu-item danger-item" (click)="goToEliminarCuenta()">
+        <ion-icon name="trash-outline" slot="start" color="danger"></ion-icon>
+        <ion-label color="danger">Eliminar cuenta</ion-label>
+        <ion-icon name="chevron-forward" slot="end"></ion-icon>
+      </ion-item>
     </div>
   </div>
 </ion-content>
-
-<!-- Editor y recortador circular de foto de perfil -->
-<div class="avatar-cropper-overlay" *ngIf="mostrarEditorAvatar" (mouseup)="onCropPointerUp()" (touchend)="onCropPointerUp()">
-  <div class="avatar-cropper-modal" (click)="$event.stopPropagation()">
-    <div class="cropper-header">
-      <div class="cropper-titles">
-        <h2 class="cropper-title">Foto de perfil</h2>
-        <p class="cropper-subtitle">Mueve y amplía la imagen para encuadrarla dentro del círculo</p>
-      </div>
-      <button type="button" class="btn-close-cropper" (click)="cerrarEditorAvatar()" [disabled]="uploadingAvatar" aria-label="Cerrar">
-        <span class="material-symbols-rounded" aria-hidden="true">close</span>
-      </button>
-    </div>
-
-    <div
-      class="cropper-stage"
-      (mousedown)="onCropPointerDown($event)"
-      (mousemove)="onCropPointerMove($event)"
-      (mouseup)="onCropPointerUp()"
-      (mouseleave)="onCropPointerUp()"
-      (touchstart)="onCropPointerDown($event)"
-      (touchmove)="onCropPointerMove($event)"
-      (touchend)="onCropPointerUp()">
-      <div class="cropper-image-box">
-        <img
-          *ngIf="cropImageSrc"
-          [src]="cropImageSrc"
-          alt="Vista previa"
-          class="cropper-img"
-          [style.transform]="cropTransformStyle"
-          draggable="false" />
-      </div>
-      <div class="cropper-circle-mask"></div>
-    </div>
-
-    <div class="cropper-zoom-row">
-      <button type="button" class="zoom-step-btn" (click)="ajustarZoom(-0.15)" aria-label="Reducir zoom">
-        <span class="material-symbols-rounded" aria-hidden="true">remove</span>
-      </button>
-      <input
-        type="range"
-        class="zoom-slider"
-        [min]="cropMinZoom"
-        [max]="cropMaxZoom"
-        step="0.02"
-        [(ngModel)]="cropZoom" />
-      <button type="button" class="zoom-step-btn" (click)="ajustarZoom(0.15)" aria-label="Ampliar zoom">
-        <span class="material-symbols-rounded" aria-hidden="true">add</span>
-      </button>
-    </div>
-
-    <button type="button" class="btn-choose-gallery" (click)="elegirOtraFoto()" [disabled]="uploadingAvatar">
-      <span class="material-symbols-rounded" aria-hidden="true">photo_library</span>
-      <span>Elegir otra foto de la galería</span>
-    </button>
-
-    <div class="cropper-actions-row">
-      <button type="button" class="btn-crop-cancel" (click)="cerrarEditorAvatar()" [disabled]="uploadingAvatar">
-        Cancelar
-      </button>
-      <button type="button" class="btn-crop-save" (click)="confirmarRecorteAvatar()" [disabled]="uploadingAvatar">
-        {{ uploadingAvatar ? 'Guardando...' : 'Guardar foto' }}
-      </button>
-    </div>
-  </div>
-</div>

@@ -19,6 +19,12 @@ export interface ApiNotificationRow {
   assignmentState?: string | null;
   actionable?: boolean;
   proposalId?: number | null;
+  devolutionId?: number | null;
+  sellerSettlementId?: number | null;
+  devolutionCompleted?: boolean;
+  devolutionPdfUrl?: string | null;
+  sellerName?: string | null;
+  sellerEmail?: string | null;
   deepLink?: string | null;
 }
 

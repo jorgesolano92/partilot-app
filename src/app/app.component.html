@@ -1,262 +1,173 @@
 <ion-menu side="end" contentId="main-content" menuId="main-menu">
-  <div class="menu-top-bar">
-    <img src="/assets/logo_menu.svg" alt="PARTILOT" class="menu-logo-img">
-    <button type="button" class="close-menu-button" (click)="cerrarMenu()" aria-label="Cerrar menú">
-      <span class="material-symbols-rounded" aria-hidden="true">close</span>
-    </button>
-  </div>
+  <ion-header class="menu-header">
+    <ion-toolbar class="menu-toolbar">
+      <div class="menu-header-content">
+        <div class="menu-logo-section">
+          <div class="logo-container">
+            <div class="logo-box">
+              <span class="logo-l">L</span>
+            </div>
+            <span class="logo-text">
+              <span class="logo-parti">PARTI</span><span class="logo-lot">LOT</span>
+            </span>
+          </div>
+        </div>
+        <ion-button fill="clear" (click)="cerrarMenu()" class="close-menu-button">
+          <ion-icon name="close"></ion-icon>
+        </ion-button>
+      </div>
+    </ion-toolbar>
+  </ion-header>
 
   <ion-content class="menu-content">
-    <ion-list lines="none">
+    <ion-list>
       <!-- Menú para Usuario -->
       <ng-container *ngIf="!esVendedor() && !esGestor()">
-        <ion-item
-          button
-          routerLink="/tabs/tab3"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
+        <ion-item 
+          routerLink="/tabs/tab3" 
           routerDirection="root"
           (click)="cerrarMenu()">
-          <ion-icon class="menu-svg-icon" src="/assets/menu/home.svg" slot="start"></ion-icon>
+          <ion-icon name="home-outline" slot="start"></ion-icon>
           <ion-label>Home</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/tab1"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
-          <ion-icon class="menu-svg-icon" src="/assets/menu/cartera.svg" slot="start"></ion-icon>
+        
+        <ion-item routerLink="/tabs/tab1" routerDirection="root" (click)="cerrarMenu()">
+          <ion-icon name="wallet-outline" slot="start"></ion-icon>
           <ion-label>Cartera</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/tab2"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
-          <ion-icon class="menu-svg-icon" src="/assets/menu/historial.svg" slot="start"></ion-icon>
+        
+        <ion-item routerLink="/tabs/tab2" routerDirection="root" (click)="cerrarMenu()">
+          <ion-icon name="list-outline" slot="start"></ion-icon>
           <ion-label>Historial</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/tab4"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
-          <ion-icon class="menu-svg-icon" src="/assets/menu/sorteos.svg" slot="start"></ion-icon>
+        
+        <ion-item routerLink="/tabs/tab4" routerDirection="root" (click)="cerrarMenu()">
+          <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
           <ion-label>Sorteo</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/loteria-social"
-          routerLinkActive="active"
-          routerDirection="forward"
-          (click)="cerrarMenu()">
-          <span class="material-symbols-rounded menu-mat-icon" slot="start" aria-hidden="true">favorite</span>
-          <ion-label>Loteria social</ion-label>
+        
+        <ion-item routerLink="/loteria-social" routerDirection="forward" (click)="cerrarMenu()">
+          <ion-icon name="heart-outline" slot="start"></ion-icon>
+          <ion-label>Lotería social</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/tab5"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
-          <ion-icon class="menu-svg-icon" src="/assets/menu/escaner.svg" slot="start"></ion-icon>
+        
+        <ion-item routerLink="/tabs/tab5" routerDirection="root" (click)="cerrarMenu()">
+          <ion-icon name="qr-code-outline" slot="start"></ion-icon>
           <ion-label>Escaner</ion-label>
         </ion-item>
       </ng-container>
 
       <!-- Menú para Vendedor -->
       <ng-container *ngIf="esVendedor() && !esGestor()">
-        <ion-item
-          button
-          routerLink="/tabs/vendedor-tab3"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
+        <ion-item 
+          routerLink="/tabs/vendedor-tab3" 
           routerDirection="root"
           (click)="cerrarMenu()">
-          <ion-icon class="menu-svg-icon" src="/assets/menu/home.svg" slot="start"></ion-icon>
+          <ion-icon name="home-outline" slot="start"></ion-icon>
           <ion-label>Home</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/vendedor-tab1"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
+        
+        <ion-item routerLink="/tabs/vendedor-tab1" routerDirection="root" (click)="cerrarMenu()">
           <ion-icon name="cash-outline" slot="start"></ion-icon>
           <ion-label>Entrega</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/vendedor-tab2"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
-          <ion-icon class="menu-svg-icon" src="/assets/menu/historial.svg" slot="start"></ion-icon>
+        
+        <ion-item routerLink="/tabs/vendedor-tab2" routerDirection="root" (click)="cerrarMenu()">
+          <ion-icon name="list-outline" slot="start"></ion-icon>
           <ion-label>Historial</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/vendedor-tab4"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
+        
+        <ion-item routerLink="/tabs/vendedor-tab4" routerDirection="root" (click)="cerrarMenu()">
           <ion-icon name="ticket-outline" slot="start"></ion-icon>
           <ion-label>Participaciones</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/vendedor-tab5"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
-          <ion-icon class="menu-svg-icon" src="/assets/menu/escaner.svg" slot="start"></ion-icon>
+        
+        <ion-item routerLink="/tabs/vendedor-tab5" routerDirection="root" (click)="cerrarMenu()">
+          <ion-icon name="qr-code-outline" slot="start"></ion-icon>
           <ion-label>Escaner</ion-label>
         </ion-item>
       </ng-container>
 
       <!-- Menú para Gestor -->
       <ng-container *ngIf="esGestor()">
-        <ion-item
-          button
-          routerLink="/tabs/gestor-tab3"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
+        <ion-item 
+          routerLink="/tabs/gestor-tab3" 
           routerDirection="root"
           (click)="cerrarMenu()">
-          <ion-icon class="menu-svg-icon" src="/assets/menu/home.svg" slot="start"></ion-icon>
+          <ion-icon name="home-outline" slot="start"></ion-icon>
           <ion-label>Home</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/gestor-tab1"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
+        
+        <ion-item routerLink="/tabs/gestor-tab1" routerDirection="root" (click)="cerrarMenu()">
           <ion-icon name="ticket-outline" slot="start"></ion-icon>
           <ion-label>Participaciones</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/gestor-tab2"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
+        
+        <ion-item routerLink="/tabs/gestor-tab2" routerDirection="root" (click)="cerrarMenu()">
           <ion-icon name="people-outline" slot="start"></ion-icon>
           <ion-label>Colaboradores</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/gestor-tab4"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
+        
+        <ion-item routerLink="/tabs/gestor-tab4" routerDirection="root" (click)="cerrarMenu()">
           <ion-icon name="return-down-back-outline" slot="start"></ion-icon>
           <ion-label>Devolución</ion-label>
         </ion-item>
-
-        <ion-item
-          button
-          routerLink="/tabs/gestor-tab5"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          routerDirection="root"
-          (click)="cerrarMenu()">
+        
+        <ion-item routerLink="/tabs/gestor-tab5" routerDirection="root" (click)="cerrarMenu()">
           <ion-icon name="cash-outline" slot="start"></ion-icon>
           <ion-label>Pago</ion-label>
         </ion-item>
       </ng-container>
-
-      <!-- Notificaciones al final del primer grupo -->
-      <ion-item
-        button
-        routerLink="/tabs/notificaciones"
-        routerLinkActive="active"
-        routerDirection="forward"
-        (click)="cerrarMenu()">
-        <span class="material-symbols-rounded menu-mat-icon" slot="start" aria-hidden="true">receipt_long</span>
-        <ion-label>Notificaciones</ion-label>
-        <ion-badge *ngIf="notificacionesNoLeidas > 0" slot="end">{{ notificacionesNoLeidas > 99 ? '99+' : notificacionesNoLeidas }}</ion-badge>
+      
+      <!-- Opciones comunes -->
+      <ion-item routerLink="/tabs/comprobar-participacion" routerDirection="forward" (click)="cerrarMenu()">
+        <ion-icon name="ticket-outline" slot="start"></ion-icon>
+        <ion-label>Comprobar participación</ion-label>
       </ion-item>
 
-      <!-- Opciones comunes inferiores -->
-      <ion-item
-        button
-        class="menu-section-gap"
-        routerLink="/tabs/preguntas-frecuentes"
-        routerLinkActive="active"
-        routerDirection="forward"
-        (click)="cerrarMenu()">
-        <span class="material-symbols-rounded menu-mat-icon" slot="start" aria-hidden="true">help</span>
+      <ion-item routerLink="/tabs/comprobar-numero" routerDirection="forward" (click)="cerrarMenu()">
+        <ion-icon name="search-outline" slot="start"></ion-icon>
+        <ion-label>Comprobar número</ion-label>
+      </ion-item>
+      
+      <ion-item routerLink="/preguntas-frecuentes" routerDirection="forward" (click)="cerrarMenu()">
+        <ion-icon name="help-circle-outline" slot="start"></ion-icon>
         <ion-label>FAQ</ion-label>
       </ion-item>
-
-      <ion-item
-        button
-        routerLink="/tabs/juego-responsable"
-        routerLinkActive="active"
-        routerDirection="forward"
-        (click)="cerrarMenu()">
+      
+      <ion-item routerLink="/juego-responsable" routerDirection="forward" (click)="cerrarMenu()">
         <div class="icon-18-circle" slot="start">
           <span>18</span>
         </div>
-        <ion-label>Juego Responsable</ion-label>
+        <ion-label>Juego responsable</ion-label>
       </ion-item>
-
-      <ion-item
-        button
-        routerLink="/tabs/condiciones-legales"
-        routerLinkActive="active"
-        routerDirection="forward"
-        (click)="cerrarMenu()">
-        <span class="material-symbols-rounded menu-mat-icon" slot="start" aria-hidden="true">info</span>
+      
+      <ion-item routerLink="/tabs/notificaciones" routerDirection="forward" (click)="cerrarMenu()" style="margin-top: 10vh;">
+        <ion-icon name="notifications-outline" slot="start"></ion-icon>
+        <ion-label>Notificaciones</ion-label>
+        <ion-badge *ngIf="notificacionesNoLeidas > 0" color="danger" slot="end">{{ notificacionesNoLeidas > 99 ? '99+' : notificacionesNoLeidas }}</ion-badge>
+      </ion-item>
+      
+      <ion-item routerLink="/condiciones-legales" routerDirection="forward" (click)="cerrarMenu()">
+        <ion-icon name="document-text-outline" slot="start"></ion-icon>
         <ion-label>Condiciones Legales</ion-label>
       </ion-item>
-
-      <ion-item
-        button
-        class="menu-section-gap"
-        routerLink="/tabs/perfil"
-        routerLinkActive="active"
-        routerDirection="forward"
-        (click)="cerrarMenu()">
-        <span class="material-symbols-rounded menu-mat-icon" slot="start" aria-hidden="true">settings</span>
+      
+      <ion-item routerLink="/perfil" routerDirection="forward" (click)="cerrarMenu()">
+        <ion-icon name="settings-outline" slot="start"></ion-icon>
         <ion-label>Perfil</ion-label>
       </ion-item>
     </ion-list>
   </ion-content>
   
-  <!-- Información del usuario fuera del content (solo informativa; solo actúa el botón salir) -->
+  <!-- Información del usuario fuera del content -->
   <div class="user-info">
-    <ion-item lines="none">
+    <ion-item button [routerLink]="['/perfil']" routerDirection="forward" (click)="cerrarMenu()">
       <ion-avatar slot="start">
         <img *ngIf="userImage" [src]="userImage" alt="{{ userName }}" (error)="onUserImageError()" />
-        <div *ngIf="!userImage" class="avatar-placeholder"></div>
+        <div *ngIf="!userImage" class="avatar-placeholder">
+          <ion-icon name="person-outline"></ion-icon>
+        </div>
       </ion-avatar>
       <ion-label>
         <h2>{{ userName || 'Usuario' }}</h2>
@@ -280,6 +191,7 @@
 
   <div class="geo-block-overlay" *ngIf="geoBlockVisible">
     <div class="geo-block-card">
+      <div class="age-pill">+18</div>
       <h2>Acceso solo desde España</h2>
       <p *ngIf="geoState === 'checking'">
         Comprobando tu ubicación… Si el sistema pide permiso, acéptalo. Esto puede tardar unos segundos.
@@ -296,6 +208,7 @@
       <ion-button expand="block" (click)="reintentarUbicacion()" [disabled]="geoState === 'checking'">
         Reintentar
       </ion-button>
+      <p class="geo-jr"><a routerLink="/juego-responsable">+18 | Juego responsable</a></p>
     </div>
   </div>
 </ion-app>

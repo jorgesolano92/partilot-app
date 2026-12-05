@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
@@ -12,17 +12,17 @@ export class LotteryService {
 
   constructor(private http: HttpClient) {}
 
-  /** Obtener resultados de lotería con filtros (admite ?since para carga incremental) */
-  getResults(since?: string | null): Observable<any[]> {
-    let params = new HttpParams().set('months', '6');
-    if (since) {
-      params = params.set('since', since);
-    }
-
-    return this.http.get<any[]>(`${this.apiUrl}/lottery/results`, { params }).pipe(
+  /** Obtener resultados de lotería con filtros */
+  getResults(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/lottery/results`).pipe(
       map((results: any[]) => {
-        const conResultados = (results || []).filter((lottery: any) => lottery.result && lottery.result !== null);
+        // Filtrar solo los que tienen resultados (tienen datos en result)
+        const conResultados = results.filter((lottery: any) => {
+          // Verificar si tiene resultados
+          return lottery.result && lottery.result !== null;
+        });
 
+        // Filtrar por máximo 6 meses de antigüedad
         const seisMesesAtras = new Date();
         seisMesesAtras.setMonth(seisMesesAtras.getMonth() - 6);
 
@@ -32,10 +32,11 @@ export class LotteryService {
           return fechaSorteo >= seisMesesAtras;
         });
 
+        // Ordenar del más reciente al más antiguo
         filtradosPorFecha.sort((a: any, b: any) => {
           const fechaA = new Date(a.draw_date).getTime();
           const fechaB = new Date(b.draw_date).getTime();
-          return fechaB - fechaA;
+          return fechaB - fechaA; // Más reciente primero
         });
 
         return filtradosPorFecha;

@@ -7,7 +7,6 @@ import {
   ParticipationListQuery,
   listQueryToParams,
 } from '../models/list-pagination.model';
-import { LocalCacheService } from './local-cache.service';
 
 @Injectable({
   providedIn: 'root'
@@ -16,29 +15,22 @@ export class CarteraService {
   private apiUrl = environment.apiUrl;
   private participacionesChanged$ = new Subject<void>();
 
-  constructor(
-    private http: HttpClient,
-    private localCache: LocalCacheService
-  ) {}
+  constructor(private http: HttpClient) {}
 
   /** Observable para notificar cambios en las participaciones */
   getParticipacionesChanged(): Observable<void> {
     return this.participacionesChanged$.asObservable();
   }
 
-  /** Notificar que las participaciones han cambiado e invalidar meta incremental */
+  /** Notificar que las participaciones han cambiado */
   notifyParticipacionesChanged(): void {
-    void this.localCache.clearKeys(['cache_wallet_meta', 'cache_historial_meta']);
     this.participacionesChanged$.next();
   }
 
   /** Listar participaciones de la cartera del usuario */
-  getParticipations(query?: ParticipationListQuery, since?: string | null): Observable<{
+  getParticipations(query?: ParticipationListQuery): Observable<{
     success: boolean;
     participations: any[];
-    active_ids?: Array<number | string>;
-    incremental?: boolean;
-    server_time?: string;
     meta?: ParticipationListMeta;
   }> {
     let params = new HttpParams();
@@ -47,18 +39,8 @@ export class CarteraService {
         params = params.set(key, value);
       });
     }
-    if (since) {
-      params = params.set('since', since);
-    }
 
-    return this.http.get<{
-      success: boolean;
-      participations: any[];
-      active_ids?: Array<number | string>;
-      incremental?: boolean;
-      server_time?: string;
-      meta?: ParticipationListMeta;
-    }>(
+    return this.http.get<{ success: boolean; participations: any[]; meta?: ParticipationListMeta }>(
       `${this.apiUrl}/wallet/participations`,
       { params }
     );
@@ -129,12 +111,10 @@ export class CarteraService {
     return this.http.post(`${this.apiUrl}/wallet/gifts/${giftId}/reject`, {});
   }
 
-  /** Historial del usuario: digitalizaciones, regalos, cobros y donaciones */
-  getHistorial(query?: ParticipationListQuery, since?: string | null): Observable<{
+  /** Historial del usuario: digitalizaciones, regalos (cobros pendiente) */
+  getHistorial(query?: ParticipationListQuery): Observable<{
     success: boolean;
     historial: any[];
-    incremental?: boolean;
-    server_time?: string;
     meta?: ParticipationListMeta;
   }> {
     let params = new HttpParams();
@@ -143,17 +123,8 @@ export class CarteraService {
         params = params.set(key, value);
       });
     }
-    if (since) {
-      params = params.set('since', since);
-    }
 
-    return this.http.get<{
-      success: boolean;
-      historial: any[];
-      incremental?: boolean;
-      server_time?: string;
-      meta?: ParticipationListMeta;
-    }>(
+    return this.http.get<{ success: boolean; historial: any[]; meta?: ParticipationListMeta }>(
       `${this.apiUrl}/wallet/historial`,
       { params }
     );
@@ -193,9 +164,6 @@ export class CarteraService {
     message?: string; 
     donation_id?: number;
     codigo_recarga?: string;
-    codigo_pendiente?: boolean;
-    administracion_nombre?: string | null;
-    administracion_web?: string | null;
     importe_donacion?: number;
     importe_codigo?: number;
   }> {

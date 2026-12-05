@@ -1,15 +1,43 @@
-<app-sheet-header
-  [showBack]="step === 'sorteos' || (step === 'vendedores' && entities.length > 1) || step === 'participaciones' || step === 'resumen' || step === 'liquidacion'"
-  [customBack]="true"
-  (backClick)="step === 'sorteos' ? backToVendedores() : (step === 'vendedores' ? backToEntidades() : (step === 'participaciones' ? backToSorteos() : (step === 'resumen' ? backToParticipaciones() : backToResumen())))">
-</app-sheet-header>
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button *ngIf="step === 'sorteos'" fill="clear" (click)="backToVendedores()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button *ngIf="step === 'vendedores' && entities.length > 1" fill="clear" (click)="backToEntidades()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button *ngIf="step === 'participaciones'" fill="clear" (click)="backToSorteos()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button *ngIf="step === 'resumen'" fill="clear" (click)="backToParticipaciones()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button *ngIf="step === 'liquidacion'" fill="clear" (click)="backToResumen()">
+        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title></ion-title>
+    <div class="header-content">
+      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+      <!-- <div class="entity-logo-header" *ngIf="selectedEntity?.image && step !== 'entidades'">
+        <img [src]="getImageUrl(selectedEntity.image)" [alt]="selectedEntity.name">
+      </div> -->
+    </div>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" routerLink="/tabs/notificaciones">
+        <ion-icon name="notifications-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
+  </ion-toolbar>
+</ion-header>
 
-<ion-content class="gestor-devolucion-content app-sheet-content">
+<ion-content [fullscreen]="true" class="gestor-devolucion-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
-  <div class="devolucion-container app-sheet-container">
-    <div class="app-sheet-panel">
+  <div class="devolucion-container">
     <!-- Selector de rol (Usuario / Vendedor / Gestor) -->
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
       <ion-button
@@ -363,7 +391,6 @@
           Liquidar
         </ion-button>
       </div>
-    </div>
     </div>
   </div>
 </ion-content>

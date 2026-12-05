@@ -106,22 +106,6 @@ const routes: Routes = [
           import('../notificacion-detalle/notificacion-detalle.module').then(m => m.NotificacionDetallePageModule),
       },
       {
-        path: 'perfil',
-        loadChildren: () => import('../perfil/perfil.module').then(m => m.PerfilPageModule)
-      },
-      {
-        path: 'preguntas-frecuentes',
-        loadChildren: () => import('../preguntas-frecuentes/preguntas-frecuentes.module').then(m => m.PreguntasFrecuentesPageModule)
-      },
-      {
-        path: 'juego-responsable',
-        loadChildren: () => import('../juego-responsable/juego-responsable.module').then(m => m.JuegoResponsablePageModule)
-      },
-      {
-        path: 'condiciones-legales',
-        loadChildren: () => import('../condiciones-legales/condiciones-legales.module').then(m => m.CondicionesLegalesPageModule)
-      },
-      {
         path: '',
         redirectTo: '/tabs/tab3',
         pathMatch: 'full'

@@ -7,15 +7,13 @@ import { IonicModule } from '@ionic/angular';
 import { PreguntasFrecuentesPageRoutingModule } from './preguntas-frecuentes-routing.module';
 
 import { PreguntasFrecuentesPage } from './preguntas-frecuentes.page';
-import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    PreguntasFrecuentesPageRoutingModule,
-    AppSheetHeaderComponent
+    PreguntasFrecuentesPageRoutingModule
   ],
   declarations: [PreguntasFrecuentesPage]
 })

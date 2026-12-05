@@ -1,9 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
 import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { SessionTokenService } from '../services/session-token.service';
 
 function tooManyRequestsMessage(err: HttpErrorResponse): string {
   const retryAfter = Number(err.headers?.get('Retry-After'));
@@ -17,7 +15,7 @@ function tooManyRequestsMessage(err: HttpErrorResponse): string {
 }
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = inject(SessionTokenService).getToken();
+  const token = localStorage.getItem('token');
   const apiUrl = environment.apiUrl;
   const isApi = req.url.startsWith(apiUrl);
 

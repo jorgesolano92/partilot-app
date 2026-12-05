@@ -1,8 +1,19 @@
-<app-sheet-header></app-sheet-header>
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title></ion-title>
+    <div class="header-content">
+      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
+    </div>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" routerLink="/tabs/notificaciones">
+        <ion-icon name="notifications-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
+  </ion-toolbar>
+</ion-header>
 
-<ion-content class="escaner-content app-sheet-content">
-  <div class="app-sheet-container">
-    <div class="app-sheet-panel">
+<ion-content [fullscreen]="true" class="escaner-content">
 
   <!-- Selector de rol (Usuario/Vendedor/Gestor) - solo opciones permitidas -->
   <div class="rol-selector" *ngIf="!modoEscaneo && (authService.showRoleSelector())">
@@ -297,8 +308,6 @@
           Digitalizar otra
         </ion-button>
       </div>
-    </div>
-  </div>
     </div>
   </div>
 

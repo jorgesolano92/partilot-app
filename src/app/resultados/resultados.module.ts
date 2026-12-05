@@ -7,15 +7,13 @@ import { IonicModule } from '@ionic/angular';
 import { ResultadosPageRoutingModule } from './resultados-routing.module';
 
 import { ResultadosPage } from './resultados.page';
-import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    ResultadosPageRoutingModule,
-    AppSheetHeaderComponent
+    ResultadosPageRoutingModule
   ],
   declarations: [ResultadosPage]
 })

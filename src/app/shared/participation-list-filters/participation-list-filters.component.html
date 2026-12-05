@@ -1,13 +1,13 @@
 <div class="list-filters-wrap">
-  <div class="filters-toolbar" *ngIf="showToggle || (showPagination && meta && meta.total > 0)">
-    <button *ngIf="showToggle" type="button" class="filter-toggle" (click)="toggleFilters()" [attr.aria-expanded]="filtersExpanded">
+  <div class="filters-toolbar">
+    <button type="button" class="filter-toggle" (click)="toggleFilters()" [attr.aria-expanded]="filtersExpanded">
       <ion-icon name="funnel-outline" class="filter-icon"></ion-icon>
       <span class="filter-label">Filtros</span>
       <span class="active-dot" *ngIf="hasCustomFilters"></span>
       <ion-icon [name]="filtersExpanded ? 'chevron-up-outline' : 'chevron-down-outline'" class="chevron-icon"></ion-icon>
     </button>
 
-    <div class="toolbar-pagination" [class.is-right-only]="!showToggle" *ngIf="showPagination && meta && meta.total > 0">
+    <div class="toolbar-pagination" *ngIf="meta && meta.total > 0">
       <span class="pagination-info">{{ meta.page }} / {{ meta.last_page }} · {{ meta.total }}</span>
       <ion-button fill="clear" size="small" class="page-btn" [disabled]="meta.page <= 1 || loading" (click)="goPrev()">
         <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>

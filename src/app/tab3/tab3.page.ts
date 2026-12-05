@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { MenuController } from '@ionic/angular';
 import { AuthService } from '../core/services/auth.service';
 import { RoleSwitchService } from '../core/services/role-switch.service';
 
@@ -14,14 +13,9 @@ export class Tab3Page {
 
   constructor(
     private router: Router,
-    private menuCtrl: MenuController,
     public authService: AuthService,
     private roleSwitchService: RoleSwitchService
   ) {}
-
-  abrirMenu() {
-    void this.menuCtrl.open('main-menu');
-  }
 
   verTutoriales() {
     // TODO: Navegar a tutoriales

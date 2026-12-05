@@ -7,15 +7,13 @@ import { IonicModule } from '@ionic/angular';
 import { GestorParticipacionesPageRoutingModule } from './gestor-participaciones-routing.module';
 
 import { GestorParticipacionesPage } from './gestor-participaciones.page';
-import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    GestorParticipacionesPageRoutingModule,
-    AppSheetHeaderComponent
+    GestorParticipacionesPageRoutingModule
   ],
   declarations: [GestorParticipacionesPage]
 })

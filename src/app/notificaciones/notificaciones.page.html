@@ -1,24 +1,23 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar class="notif-toolbar">
-    <div class="notif-header-row">
-      <button type="button" class="back-circle-btn" (click)="volver()" aria-label="Volver">
-        <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
-      </button>
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="getDefaultBackHref()"></ion-back-button>
+    </ion-buttons>
+    <ion-title></ion-title>
+    <div class="header-content">
       <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-      <div class="header-actions">
-        <button type="button" class="header-icon-btn" routerLink="/tabs/notificaciones" aria-label="Notificaciones">
-          <span class="material-symbols-rounded" aria-hidden="true">notifications</span>
-          <span class="bell-dot" *ngIf="badgeVisible() > 0">{{ badgeVisible() > 99 ? '99+' : badgeVisible() }}</span>
-        </button>
-        <button type="button" class="header-icon-btn" (click)="abrirMenu()" aria-label="Abrir menú">
-          <span class="material-symbols-rounded" aria-hidden="true">menu</span>
-        </button>
-      </div>
     </div>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" routerLink="/tabs/notificaciones" class="bell-btn">
+        <ion-icon name="notifications-outline"></ion-icon>
+        <ion-badge *ngIf="badgeVisible() > 0" color="danger" class="bell-badge">{{ badgeVisible() > 99 ? '99+' : badgeVisible() }}</ion-badge>
+      </ion-button>
+    </ion-buttons>
+    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="notificaciones-content">
+<ion-content [fullscreen]="true" class="notificaciones-content">
   <div class="notificaciones-container">
 
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
@@ -51,69 +50,100 @@
       </ion-button>
     </div>
 
-    <div class="lista-panel">
+    <div class="loading-section" *ngIf="cargandoLista">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Cargando...</p>
+    </div>
+
+    <p class="error-msg" *ngIf="errorCarga && !cargandoLista">{{ errorCarga }}</p>
+
+    <div
+      class="aviso-asignacion figma-card"
+      *ngIf="pendientesAsignacion().length > 0 && !cargandoLista"
+      (click)="irPrimeraAsignacionPendiente()">
+      <ion-icon name="ticket-outline"></ion-icon>
+      <div>
+        <h2>Participaciones por aceptar</h2>
+        <p>
+          Tienes {{ pendientesAsignacion().length }}
+          {{ pendientesAsignacion().length === 1 ? 'asignación pendiente' : 'asignaciones pendientes' }}.
+          Toca para aceptar o rechazar desde la app.
+        </p>
+      </div>
+    </div>
+
+    <div class="resumen-card figma-card" *ngIf="noLeidasEnVista() > 0 && !cargandoLista">
+      <div class="resumen-header">
+        <ion-icon name="notifications" size="large"></ion-icon>
+        <div>
+          <h2>{{ noLeidasEnVista() }}</h2>
+          <p>No leídas en esta vista</p>
+        </div>
+      </div>
+      <ion-button fill="clear" size="small" (click)="marcarTodasComoLeidas()">
+        Marcar todas como leídas
+      </ion-button>
+    </div>
+
+    <div class="lista-panel figma-card">
       <div class="lista-panel-header">
         <div class="lista-titulo-row">
-          <span class="material-symbols-rounded titulo-bell" aria-hidden="true">notifications</span>
+          <ion-icon name="notifications-outline" class="titulo-bell"></ion-icon>
           <h1>Notificaciones</h1>
         </div>
         <p class="lista-subtitulo">No te pierdas nada</p>
       </div>
 
-      <div class="loading-section" *ngIf="cargandoLista">
-        <ion-spinner name="crescent"></ion-spinner>
-        <p>Cargando...</p>
-      </div>
-
-      <p class="error-msg" *ngIf="errorCarga && !cargandoLista">{{ errorCarga }}</p>
-
-      <div
-        class="aviso-asignacion figma-card"
-        *ngIf="pendientesAsignacion().length > 0 && !cargandoLista"
-        (click)="irPrimeraAsignacionPendiente()">
-        <ion-icon name="ticket-outline"></ion-icon>
-        <div>
-          <h2>Participaciones por aceptar</h2>
-          <p>
-            Tienes {{ pendientesAsignacion().length }}
-            {{ pendientesAsignacion().length === 1 ? 'asignación pendiente' : 'asignaciones pendientes' }}.
-            Toca para aceptar o rechazar desde la app.
-          </p>
-        </div>
-      </div>
-
-      <div class="notificaciones-list" *ngIf="!cargandoLista && notificacionesFiltradas.length > 0">
+      <div class="notificaciones-list">
         <button
           type="button"
           class="notificacion-fila"
           *ngFor="let n of notificacionesFiltradas"
           [class.no-leida]="!n.leida"
           (click)="abrirDetalle(n)">
-          <div class="fila-avatar" [class.is-partilot]="!n.entidadNombre && !n.entity_image" [class.has-image]="!!n.entity_image">
-            <img *ngIf="n.entity_image" [src]="getImageUrl(n.entity_image)" [alt]="n.entidadNombre || 'Entidad'" class="avatar-img">
-            <img *ngIf="!n.entity_image && !n.entidadNombre" src="/assets/logo.svg" alt="PARTILOT" class="avatar-partilot">
+          <div class="fila-avatar">
+            <ion-avatar>
+              <ion-icon name="business-outline" *ngIf="n.entidadNombre"></ion-icon>
+              <ion-icon name="notifications-outline" *ngIf="!n.entidadNombre"></ion-icon>
+            </ion-avatar>
           </div>
           <div class="fila-texto">
             <div class="fila-linea-superior">
               <span class="fila-titulo">{{ n.entidadNombre || n.titulo }}</span>
-              <span class="fila-fecha">
-                <span class="material-symbols-rounded fecha-icon" aria-hidden="true">calendar_today</span>
-                {{ n.fecha | date:'dd/MM/yy' }}
-              </span>
             </div>
             <p class="fila-preview">{{ n.mensaje }}</p>
           </div>
+          <div class="fila-badges">
+            <span class="pill pill-fecha">
+              <ion-icon name="calendar-outline"></ion-icon>
+              {{ n.fecha | date:'dd/MM/yy' }}
+            </span>
+            <span class="pill pill-kind">{{ etiquetaTipo(n.tipo) }}</span>
+            <span class="pill pill-rol">
+              <ion-icon [name]="n.rolContext === 'vendedor' ? 'bag-outline' : (n.rolContext === 'gestor' ? 'people-outline' : 'person-outline')"></ion-icon>
+              {{ etiquetaRol(n.rolContext) }}
+            </span>
+          </div>
         </button>
-      </div>
 
-      <div class="empty-state" *ngIf="!cargandoLista && notificacionesFiltradas.length === 0">
-        <p class="empty-title">No hay Notificaciones</p>
-        <p class="empty-hint" *ngIf="noLeidasEnOtrosRoles() > 0">
-          Tienes {{ noLeidasEnOtrosRoles() }} sin leer en
-          <ng-container *ngFor="let r of rolesConNoLeidas(); let last = last">
-            <button type="button" class="link-rol" (click)="cambiarRol(r)">{{ etiquetaRol(r) }}</button><span *ngIf="!last"> o </span>
-          </ng-container>.
-        </p>
+        <div class="empty-state" *ngIf="!cargandoLista && notificacionesFiltradas.length === 0">
+          <p class="empty-title">No hay notificaciones en {{ etiquetaRol(rolActual) }}</p>
+          <p class="empty-hint" *ngIf="noLeidasEnOtrosRoles() > 0">
+            Tienes {{ noLeidasEnOtrosRoles() }} sin leer en otro rol.
+            Cambia arriba a
+            <ng-container *ngFor="let r of rolesConNoLeidas(); let last = last">
+              <button type="button" class="link-rol" (click)="cambiarRol(r)">{{ etiquetaRol(r) }}</button><span *ngIf="!last"> o </span>
+            </ng-container>
+            para verlas.
+          </p>
+          <p class="empty-hint" *ngIf="noLeidasEnOtrosRoles() === 0 && notificacionesEnOtrosRoles() > 0">
+            Hay avisos en
+            <ng-container *ngFor="let r of rolesConNotificaciones(); let last = last">
+              <button type="button" class="link-rol" (click)="cambiarRol(r)">{{ etiquetaRol(r) }}</button><span *ngIf="!last"> / </span>
+            </ng-container>
+            (ya leídos o de otro contexto).
+          </p>
+        </div>
       </div>
     </div>
   </div>
@@ -137,17 +167,15 @@
     </ion-header>
     <ion-content class="ion-padding modal-notif-content">
       <ng-container *ngIf="notificacionModal as n">
-        <ng-container *ngIf="esInvitacionRol(n); else modalGenerico">
-          <h2 class="modal-titulo">
-            {{ esInvitacionGestor(n) ? '¡Has sido invitado como gestor!' : '¡Has sido invitado como vendedor!' }}
-          </h2>
+        <ng-container *ngIf="esInvitacionVendedor(n); else modalGenerico">
+          <h2 class="modal-titulo">¡Has sido invitado como vendedor!</h2>
           <p class="modal-texto">
             Has sido invitado por la entidad <strong>{{ n.invitadorTexto || n.entidadNombre }}</strong>
-            para colaborar como {{ esInvitacionGestor(n) ? 'gestor' : 'vendedor' }} en <strong>SIPART</strong>.
+            para colaborar como vendedor en <strong>SIPART</strong>.
           </p>
           <p class="modal-legal">
             Al continuar, <button type="button" class="link-naranja" (click)="irCondicionesVendedor()">aceptas las condiciones de uso</button>
-            de la sección de {{ esInvitacionGestor(n) ? 'gestores' : 'colaboradores' }} de la plataforma.
+            de la sección de colaboradores de la plataforma.
           </p>
           <ion-button expand="block" class="btn-aceptar-naranja" (click)="aceptarInvitacionVendedor()">Aceptar</ion-button>
           <ion-button expand="block" fill="outline" class="btn-rechazar" (click)="rechazarInvitacionVendedor()">Rechazar Invitación</ion-button>

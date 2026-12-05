@@ -1,36 +1,25 @@
 import { Injectable } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { BiometricAuth, BiometryType } from '@aparajita/capacitor-biometric-auth';
-import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import type {
   CapacitorBarcodeScannerOptions,
   CapacitorBarcodeScannerScanResult,
 } from '@capacitor/barcode-scanner';
-import { SessionTokenService } from './session-token.service';
+
+interface StoredBiometricCredentials {
+  email: string;
+  password: string;
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class BiometricService {
   private readonly enabledKey = 'biometric_enabled';
-  private readonly legacyCredsKey = 'biometric_login_credentials';
-  private readonly biometricTokenKey = 'partilot_biometric_session_token';
+  private readonly credsKey = 'biometric_login_credentials';
   private readonly biometryTypeKey = 'biometric_type';
   /** sessionStorage: sesión desbloqueada con biometría en esta instancia de la WebView (se invalida al pasar a segundo plano). */
   private readonly unlockSessionKey = 'partilot_biometric_unlock_ok';
-
-  constructor(private sessionToken: SessionTokenService) {
-    this.purgeLegacyPlaintextCredentials();
-  }
-
-  /** Elimina cualquier credencial en texto plano heredada de versiones anteriores. */
-  private purgeLegacyPlaintextCredentials(): void {
-    try {
-      localStorage.removeItem(this.legacyCredsKey);
-    } catch {
-      /* ignore */
-    }
-  }
 
   /**
    * El escáner nativo de QR suele poner la app en `isActive: false`; sin esto se invalida el desbloqueo
@@ -94,45 +83,30 @@ export class BiometricService {
     }
   }
 
-  async saveBiometricToken(token: string): Promise<void> {
-    this.purgeLegacyPlaintextCredentials();
-    if (!this.isBiometricEnabled() || !token) return;
+  async saveLoginCredentials(email: string, password: string): Promise<void> {
+    if (!this.isBiometricEnabled()) return;
     localStorage.setItem(this.enabledKey, '1');
-    if (!Capacitor.isNativePlatform()) return;
-    try {
-      await SecureStorage.set(this.biometricTokenKey, token);
-    } catch {
-      /* Si falla el almacenamiento seguro nativo, no persistir en localStorage. */
-    }
+    const payload: StoredBiometricCredentials = { email, password };
+    localStorage.setItem(this.credsKey, JSON.stringify(payload));
   }
 
-  async getBiometricToken(): Promise<string | null> {
-    this.purgeLegacyPlaintextCredentials();
+  getStoredLoginCredentials(): StoredBiometricCredentials | null {
     if (localStorage.getItem(this.enabledKey) !== '1') return null;
-    if (!Capacitor.isNativePlatform()) return null;
+    const raw = localStorage.getItem(this.credsKey);
+    if (!raw) return null;
     try {
-      const value = await SecureStorage.get(this.biometricTokenKey);
-      return typeof value === 'string' && value.trim() !== '' ? value : null;
+      const parsed = JSON.parse(raw) as StoredBiometricCredentials;
+      if (!parsed?.email || !parsed?.password) return null;
+      return parsed;
     } catch {
       return null;
     }
   }
 
-  async clearBiometricToken(): Promise<void> {
-    this.purgeLegacyPlaintextCredentials();
-    localStorage.removeItem(this.enabledKey);
-    localStorage.removeItem(this.biometryTypeKey);
-    if (Capacitor.isNativePlatform()) {
-      try {
-        await SecureStorage.remove(this.biometricTokenKey);
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-
   clearStoredLoginCredentials(): void {
-    void this.clearBiometricToken();
+    localStorage.removeItem(this.enabledKey);
+    localStorage.removeItem(this.credsKey);
+    localStorage.removeItem(this.biometryTypeKey);
   }
 
   /** True mientras está abierto el lector nativo de códigos (no tratar ese “pause” como salida de la app). */
@@ -199,7 +173,7 @@ export class BiometricService {
     if (!this.isBiometricEnabled()) {
       return false;
     }
-    if (!this.sessionToken.getToken()) {
+    if (!localStorage.getItem('token')) {
       return false;
     }
     try {

@@ -7,7 +7,6 @@ import { IonicModule } from '@ionic/angular';
 import { ComprobarParticipacionPageRoutingModule } from './comprobar-participacion-routing.module';
 
 import { ComprobarParticipacionPage } from './comprobar-participacion.page';
-import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
@@ -15,7 +14,6 @@ import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-he
     FormsModule,
     IonicModule,
     ComprobarParticipacionPageRoutingModule,
-    AppSheetHeaderComponent,
   ],
   declarations: [ComprobarParticipacionPage],
 })
