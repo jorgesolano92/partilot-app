@@ -16,6 +16,8 @@ export class LoginPage {
   returnUrl = '/tabs';
   loading = false;
   showPassword = false;
+  errorMessage = '';
+  shakeError = false;
   biometricReady = false;
   biometricEnabled = false;
   biometricIcon = 'finger-print-outline';
@@ -57,8 +59,25 @@ export class LoginPage {
     this.showPassword = !this.showPassword;
   }
 
-  async recordarPassword() {
-    await this.mostrarAlerta('Recordar contraseña', 'Contacta con tu entidad o administrador para recuperar tu contraseña.');
+  clearError() {
+    this.errorMessage = '';
+  }
+
+  private triggerError(message: string) {
+    this.errorMessage = message;
+    this.shakeError = false;
+    requestAnimationFrame(() => {
+      this.shakeError = true;
+      setTimeout(() => {
+        this.shakeError = false;
+      }, 450);
+    });
+  }
+
+  recordarPassword() {
+    void this.router.navigate(['/recuperar-contrasena'], {
+      state: { email: this.email.trim() },
+    });
   }
 
   async loginBiometrico() {
@@ -67,8 +86,8 @@ export class LoginPage {
       await this.mostrarAlerta('Acceso biométrico', 'Activa "Recordar acceso biométrico" para usar esta opción.');
       return;
     }
-    const stored = this.biometricService.getStoredLoginCredentials();
-    if (!stored) {
+    const biometricToken = await this.biometricService.getBiometricToken();
+    if (!biometricToken) {
       await this.mostrarAlerta('Acceso biométrico', 'Inicia sesión manualmente una vez para activar el acceso biométrico.');
       return;
     }
@@ -76,10 +95,12 @@ export class LoginPage {
     if (!authorized) return;
 
     this.loading = true;
-    this.authService.loginUsuario(stored.email, stored.password).subscribe({
+    this.authService.loginWithBiometricToken(biometricToken).subscribe({
       next: async (response) => {
         this.loading = false;
-        if (response.success) {
+        if (response.success && response.token) {
+          await this.biometricService.saveBiometricToken(response.token);
+          this.biometricService.markBiometricUnlockSessionOk();
           this.navigateByRole();
         } else {
           await this.mostrarAlerta('Error', response.message || 'No se pudo iniciar sesión biométrica.');
@@ -87,6 +108,12 @@ export class LoginPage {
       },
       error: async (err) => {
         this.loading = false;
+        if (err.status === 401) {
+          await this.biometricService.clearBiometricToken();
+          this.biometricEnabled = false;
+          await this.mostrarAlerta('Sesión caducada', 'Tu acceso biométrico ha caducado. Inicia sesión con tu contraseña para renovarlo.');
+          return;
+        }
         const message = err.error?.message || 'Error de conexión. Verifica la URL de la API.';
         await this.mostrarAlerta('Error', message);
       },
@@ -104,8 +131,19 @@ export class LoginPage {
   }
 
   async onSubmit() {
-    if (!this.email.trim() || !this.password) {
-      await this.mostrarAlerta('Atención', 'Introduce email y contraseña');
+    const hasEmail = !!this.email.trim();
+    const hasPassword = !!this.password;
+
+    if (!hasEmail && !hasPassword) {
+      this.triggerError('Introduce el usuario y la contraseña');
+      return;
+    }
+    if (!hasEmail) {
+      this.triggerError('Introduce el usuario');
+      return;
+    }
+    if (!hasPassword) {
+      this.triggerError('Introduce la contraseña');
       return;
     }
 
@@ -115,13 +153,13 @@ export class LoginPage {
       next: async (response) => {
         this.loading = false;
         if (response.success) {
-          if (this.biometricReady && this.biometricEnabled) {
-            await this.biometricService.saveLoginCredentials(this.email.trim(), this.password);
+          if (this.biometricReady && this.biometricEnabled && response.token) {
+            await this.biometricService.saveBiometricToken(response.token);
           }
           // Navegar según el rol detectado automáticamente
           this.navigateByRole();
         } else {
-          await this.mostrarAlerta('Error', response.message || 'No se pudo iniciar sesión');
+          this.triggerError(response.message || 'Email o contraseña incorrectos');
         }
       },
       error: async (err) => {
@@ -130,8 +168,12 @@ export class LoginPage {
           await this.ofrecerReactivacion(err.error?.deletion_scheduled_at);
           return;
         }
-        const message = err.error?.message || 'Error de conexión. Verifica la URL de la API.';
-        await this.mostrarAlerta('Error', message);
+        if (err.status === 0) {
+          this.triggerError('No se pudo conectar con el servidor. Comprueba tu conexión.');
+          return;
+        }
+        const message = err.error?.message || 'Email o contraseña incorrectos.';
+        this.triggerError(message);
       }
     });
   }

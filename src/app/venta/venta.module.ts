@@ -6,6 +6,7 @@ import { IonicModule } from '@ionic/angular';
 
 import { VentaPageRoutingModule } from './venta-routing.module';
 import { AgeResponsibleBadgeModule } from '../shared/age-responsible-badge/age-responsible-badge.module';
+import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 import { VentaPage } from './venta.page';
 
@@ -16,6 +17,7 @@ import { VentaPage } from './venta.page';
     IonicModule,
     VentaPageRoutingModule,
     AgeResponsibleBadgeModule,
+    AppSheetHeaderComponent,
   ],
   declarations: [VentaPage]
 })

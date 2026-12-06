@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap, map, catchError, of } from 'rxjs';
 import { concatMap } from 'rxjs/operators';
 import { Router } from '@angular/router';
@@ -7,6 +7,8 @@ import { environment } from '../../../environments/environment';
 import { BiometricService } from './biometric.service';
 import { PushNotificationsService } from './push-notifications.service';
 import { LegalService } from './legal.service';
+import { SessionTokenService } from './session-token.service';
+import { LocalCacheService } from './local-cache.service';
 
 export type AppRole = 'usuario' | 'vendedor' | 'gestor';
 
@@ -31,7 +33,9 @@ export class AuthService {
     private router: Router,
     private biometricService: BiometricService,
     private pushNotificationsService: PushNotificationsService,
-    private legalService: LegalService
+    private legalService: LegalService,
+    private sessionToken: SessionTokenService,
+    private localCache: LocalCacheService
   ) {}
 
   /** Login perfil Vendedor (solo cuentas con rol seller). */
@@ -39,7 +43,7 @@ export class AuthService {
     return this.http.post<LoginResponse>(`${this.apiUrl}/auth/login`, { email, password }).pipe(
       tap(response => {
         if (response.success && response.token) {
-          localStorage.setItem('token', response.token);
+          this.sessionToken.setToken(response.token);
           if (response.user) {
             localStorage.setItem('user', JSON.stringify(response.user));
           }
@@ -49,7 +53,7 @@ export class AuthService {
           localStorage.setItem('rolActual', 'vendedor');
           localStorage.setItem('esVendedor', 'true');
           this.biometricService.markBiometricUnlockSessionOk();
-          this.pushNotificationsService.syncTokenWithBackend();
+          this.pushNotificationsService.syncTokenWithBackend().subscribe();
         }
       })
     );
@@ -95,7 +99,7 @@ export class AuthService {
     }).pipe(
       tap(response => {
         if (response.success && response.token) {
-          localStorage.setItem('token', response.token);
+          this.sessionToken.setToken(response.token);
           if (response.user) {
             localStorage.setItem('user', JSON.stringify(response.user));
           }
@@ -103,7 +107,7 @@ export class AuthService {
           localStorage.setItem('rolActual', 'usuario');
           localStorage.setItem('esVendedor', 'false');
           this.biometricService.markBiometricUnlockSessionOk();
-          this.pushNotificationsService.syncTokenWithBackend();
+          this.pushNotificationsService.syncTokenWithBackend().subscribe();
         }
       })
     );
@@ -117,13 +121,52 @@ export class AuthService {
     );
   }
 
+  /** Inicia sesión renovando y validando un token biométrico revocable (sin contraseña almacenada). */
+  loginWithBiometricToken(biometricToken: string): Observable<LoginResponse> {
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${biometricToken}`,
+    });
+    return this.http.post<LoginResponse>(`${this.apiUrl}/auth/refresh`, {}, { headers }).pipe(
+      tap(response => {
+        if (response.success && response.token) {
+          this.sessionToken.setToken(response.token);
+          if (response.user) {
+            localStorage.setItem('user', JSON.stringify(response.user));
+          }
+          if (response.seller) {
+            localStorage.setItem('seller', JSON.stringify(response.seller));
+          } else {
+            localStorage.removeItem('seller');
+          }
+          if (response.manager) {
+            localStorage.setItem('manager', JSON.stringify(response.manager));
+          } else {
+            localStorage.removeItem('manager');
+          }
+          const canManager = !!response.manager;
+          const canSeller = !!response.seller;
+          if (canManager) {
+            localStorage.setItem('rolActual', 'gestor');
+            localStorage.setItem('esVendedor', 'false');
+          } else if (canSeller) {
+            localStorage.setItem('rolActual', 'vendedor');
+            localStorage.setItem('esVendedor', 'true');
+          } else {
+            localStorage.setItem('rolActual', 'usuario');
+            localStorage.setItem('esVendedor', 'false');
+          }
+        }
+      })
+    );
+  }
+
   /** Login único que determina automáticamente el rol del usuario. 
    * Si el usuario es gestor, vendedor o usuario normal, se establece el rol correspondiente. */
   loginUsuario(email: string, password: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/auth/login-usuario`, { email, password }).pipe(
       tap(response => {
         if (response.success && response.token) {
-          localStorage.setItem('token', response.token);
+          this.sessionToken.setToken(response.token);
           if (response.user) {
             localStorage.setItem('user', JSON.stringify(response.user));
           }
@@ -151,14 +194,14 @@ export class AuthService {
             localStorage.setItem('esVendedor', 'false');
           }
           this.biometricService.markBiometricUnlockSessionOk();
-          this.pushNotificationsService.syncTokenWithBackend();
+          this.pushNotificationsService.syncTokenWithBackend().subscribe();
         }
       })
     );
   }
 
   logout(): Observable<any> {
-    const token = localStorage.getItem('token');
+    const token = this.sessionToken.getToken();
     if (token) {
       return this.pushNotificationsService.unregisterFromBackend().pipe(
         concatMap(() =>
@@ -177,7 +220,7 @@ export class AuthService {
   }
 
   clearSession(): void {
-    localStorage.removeItem('token');
+    this.sessionToken.clearToken();
     localStorage.removeItem('user');
     localStorage.removeItem('seller');
     localStorage.removeItem('manager');
@@ -185,8 +228,112 @@ export class AuthService {
     this.biometricService.clearStoredLoginCredentials();
     this.biometricService.invalidateBiometricUnlockSession();
     this.pushNotificationsService.clearLocalDeviceToken();
+    this.clearLocalHistorialCaches();
+    this.clearUserCachesByPrefix('cartera_u');
+    void this.localCache.clearKeys([
+      'cache_wallet_data',
+      'cache_wallet_meta',
+      'cache_historial_data',
+      'cache_historial_meta',
+    ]);
     // Recarga completa para descargar de caché todas las vistas de Ionic y evitar datos viejos
     window.location.href = '/login';
+  }
+
+  getHistorialStorageKey(rol?: string): string | null {
+    const user = this.getUser();
+    const userId = user?.id;
+    if (!userId) return null;
+    const role = rol || localStorage.getItem('rolActual') || 'usuario';
+    return `historial_u${userId}_${role}`;
+  }
+
+  getLocalHistorial(rol?: string): any[] {
+    try {
+      localStorage.removeItem('historial');
+      const key = this.getHistorialStorageKey(rol);
+      if (!key) return [];
+      const raw = localStorage.getItem(key);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  setLocalHistorial(items: any[], rol?: string): void {
+    try {
+      localStorage.removeItem('historial');
+      const key = this.getHistorialStorageKey(rol);
+      if (!key) return;
+      localStorage.setItem(key, JSON.stringify(Array.isArray(items) ? items : []));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  appendLocalHistorial(entry: any, rol?: string): void {
+    const current = this.getLocalHistorial(rol);
+    current.unshift(entry);
+    this.setLocalHistorial(current, rol);
+  }
+
+  clearLocalHistorialCaches(): void {
+    try {
+      localStorage.removeItem('historial');
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('historial_')) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  getUserCache<T>(prefix: string): { items: T; updatedAt: string } | null {
+    try {
+      const userId = this.getUser()?.id;
+      if (!userId) return null;
+      const raw = localStorage.getItem(`${prefix}${userId}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { items: T; updatedAt: string };
+      return parsed && parsed.items !== undefined ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  setUserCache<T>(prefix: string, items: T): void {
+    try {
+      const userId = this.getUser()?.id;
+      if (!userId) return;
+      localStorage.setItem(
+        `${prefix}${userId}`,
+        JSON.stringify({ items, updatedAt: new Date().toISOString() })
+      );
+    } catch {
+      /* ignore */
+    }
+  }
+
+  clearUserCachesByPrefix(prefix: string): void {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* ignore */
+    }
   }
 
   /** Navega al inicio por rol (tabs). Opcionalmente usa returnUrl si es una ruta interna. */
@@ -213,7 +360,7 @@ export class AuthService {
   }
 
   isLoggedIn(): boolean {
-    return !!localStorage.getItem('token');
+    return !!this.sessionToken.getToken();
   }
 
   isSeller(): boolean {
@@ -320,7 +467,7 @@ export class AuthService {
   }
 
   getToken(): string | null {
-    return localStorage.getItem('token');
+    return this.sessionToken.getToken();
   }
 
   getUser(): any {
@@ -338,11 +485,53 @@ export class AuthService {
     return manager ? JSON.parse(manager) : null;
   }
 
+  getProfile(): Observable<{ success: boolean; user?: any }> {
+    return this.http.get<{ success: boolean; user?: any }>(`${this.apiUrl}/profile`).pipe(
+      tap((res) => {
+        if (res?.success && res.user) {
+          localStorage.setItem('user', JSON.stringify(res.user));
+        }
+      })
+    );
+  }
+
+  updateProfile(data: {
+    name?: string;
+    last_name?: string;
+    last_name2?: string;
+    email?: string;
+    phone?: string;
+    birthday?: string;
+    nif_cif?: string;
+    push_notifications?: boolean;
+    promo_campaigns?: boolean;
+  }): Observable<{ success: boolean; user?: any; message?: string }> {
+    return this.http.put<{ success: boolean; user?: any; message?: string }>(`${this.apiUrl}/profile`, data).pipe(
+      tap((res) => {
+        if (res?.success && res.user) {
+          localStorage.setItem('user', JSON.stringify(res.user));
+        }
+      })
+    );
+  }
+
+  uploadAvatar(file: File): Observable<{ success: boolean; user?: any; message?: string }> {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    return this.http.post<{ success: boolean; user?: any; message?: string }>(`${this.apiUrl}/profile/avatar`, formData).pipe(
+      tap((res) => {
+        if (res?.success && res.user) {
+          localStorage.setItem('user', JSON.stringify(res.user));
+        }
+      })
+    );
+  }
+
   refreshToken(): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/auth/refresh`, {}).pipe(
       tap(response => {
         if (response.success && response.token) {
-          localStorage.setItem('token', response.token);
+          this.sessionToken.setToken(response.token);
           if (response.user) {
             localStorage.setItem('user', JSON.stringify(response.user));
           }

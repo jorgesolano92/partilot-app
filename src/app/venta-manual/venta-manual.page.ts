@@ -4,6 +4,7 @@ import { AlertController } from '@ionic/angular';
 import { VentasService } from '../core/services/ventas.service';
 import { AuthService } from '../core/services/auth.service';
 import { RoleSwitchService } from '../core/services/role-switch.service';
+import { SpainLocationService } from '../core/services/spain-location.service';
 import { extractParticipationNumber } from '../core/utils/participation-input.util';
 
 @Component({
@@ -49,7 +50,8 @@ export class VentaManualPage implements OnInit {
     private alertController: AlertController,
     private ventasService: VentasService,
     public authService: AuthService,
-    private roleSwitchService: RoleSwitchService
+    private roleSwitchService: RoleSwitchService,
+    private spainLocation: SpainLocationService
   ) { }
 
   ngOnInit() {
@@ -208,6 +210,10 @@ export class VentaManualPage implements OnInit {
       return;
     }
 
+    if (!(await this.spainLocation.requireSpainLocationForAction('registrar ventas'))) {
+      return;
+    }
+
     let desde: number;
     let hasta: number;
     if (this.participacionUnidad) {
@@ -255,8 +261,7 @@ export class VentaManualPage implements OnInit {
     const donativo = parseFloat(this.setSeleccionado?.donation_amount) || 0;
     const numeroDisplay = this.participacionUnidad || `${this.rangoDesde} - ${this.rangoHasta}`;
     const participacion = res.participation || res.sale || {};
-    const historial = JSON.parse(localStorage.getItem('historial') || '[]');
-    historial.unshift({
+    this.authService.appendLocalHistorial({
       id: Date.now(),
       tipo: 'venta',
       fecha: new Date().toISOString(),
@@ -273,8 +278,7 @@ export class VentaManualPage implements OnInit {
         numeroReferencia: participacion.reference || participacion.numero_referencia || '0000000000000000000',
         imagen: participacion.image || null
       }
-    });
-    localStorage.setItem('historial', JSON.stringify(historial));
+    }, 'vendedor');
   }
 
   cerrarModalExito() {

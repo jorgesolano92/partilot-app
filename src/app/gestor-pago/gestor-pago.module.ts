@@ -8,13 +8,15 @@ import { GestorPagoPageRoutingModule } from './gestor-pago-routing.module';
 
 import { GestorPagoPage } from './gestor-pago.page';
 import { ModalExitoPagoComponent } from './modal-exito-pago/modal-exito-pago.component';
+import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    GestorPagoPageRoutingModule
+    GestorPagoPageRoutingModule,
+    AppSheetHeaderComponent
   ],
   declarations: [GestorPagoPage, ModalExitoPagoComponent]
 })

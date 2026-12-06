@@ -7,13 +7,15 @@ import { IonicModule } from '@ionic/angular';
 import { EscanerPageRoutingModule } from './escaner-routing.module';
 
 import { EscanerPage } from './escaner.page';
+import { AppSheetHeaderComponent } from '../shared/app-sheet-header/app-sheet-header.component';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    EscanerPageRoutingModule
+    EscanerPageRoutingModule,
+    AppSheetHeaderComponent
   ],
   declarations: [EscanerPage]
 })

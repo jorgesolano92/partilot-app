@@ -1,0 +1,41 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="biometric-setup-content">
+  <div class="biometrics-wrapper">
+    <div class="top-section">
+      <div
+        class="icon-container"
+        (click)="toggleBiometryTypeForDev()"
+        title="Toca para alternar Face ID / Touch ID en web">
+        <img
+          *ngIf="biometryType === 'FACE_ID'"
+          src="assets/face_id.svg"
+          alt="Face ID"
+          class="biometric-icon">
+        <span
+          *ngIf="biometryType === 'TOUCH_ID'"
+          class="material-symbols-rounded biometric-touch-icon"
+          aria-hidden="true">fingerprint</span>
+      </div>
+
+      <div class="text-section">
+        <h1 class="title-main">
+          Usar {{ biometryType === 'FACE_ID' ? 'Face ID' : 'Touch ID' }},
+        </h1>
+        <h2 class="title-sub">Una experiencia más ágil</h2>
+
+        <p class="description">
+          Usa tu {{ biometryType === 'FACE_ID' ? 'rostro' : 'huella' }} para verificar tus operaciones dentro de
+          <strong>PARTILOT</strong>, haciendo que tu experiencia de usuario sea más ágil y dinámica, además de segura.
+        </p>
+      </div>
+    </div>
+
+    <div class="actions-section">
+      <button type="button" class="btn-biometric-action btn-aceptar" (click)="enableBiometrics()" [disabled]="loading">
+        Aceptar
+      </button>
+      <button type="button" class="btn-biometric-action btn-cancelar" (click)="skipSetup()" [disabled]="loading">
+        Cancelar
+      </button>
+    </div>
+  </div>
+</ion-content>

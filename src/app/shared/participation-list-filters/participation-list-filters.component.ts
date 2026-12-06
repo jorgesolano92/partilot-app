@@ -15,6 +15,8 @@ import {
 export class ParticipationListFiltersComponent {
   @Input({ required: true }) query!: ParticipationListQuery;
   @Input() showIncludeExpired = false;
+  @Input() showToggle = true;
+  @Input() showPagination = true;
   @Input() meta: ParticipationListMeta | null = null;
   @Input() loading = false;
 

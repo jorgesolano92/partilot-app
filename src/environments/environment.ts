@@ -11,7 +11,7 @@ export const environment = {
   loteriaSocialWebUrl: 'https://partilot.es',
 
   /**
-   * Fallback local si el API no responde. El valor real lo marca el backend
+   * Fallback si el API no responde. El valor real lo marca el backend
    * (`PARTILOT_SPAIN_LOCATION_GATE` → sync-status.spain_location_gate).
    * false = acceso global (revisión tiendas).
    */
