@@ -38,6 +38,7 @@ export class PerfilPage implements OnInit {
 
   editMode = false;
   saving = false;
+  biometricBusy = false;
   uploadingAvatar = false;
   dniLocked = false;
   isDateOpen = false;
@@ -522,14 +523,37 @@ export class PerfilPage implements OnInit {
     });
   }
 
-  onBiometricToggle(): void {
-    this.biometricEnabled = !this.biometricEnabled;
-    this.biometricService.setBiometricEnabled(this.biometricEnabled);
+  async onBiometricToggle(): Promise<void> {
+    if (this.biometricBusy) return;
+
+    // Desactivar: no requiere biometría.
     if (this.biometricEnabled) {
+      this.biometricEnabled = false;
+      this.biometricService.setBiometricEnabled(false);
+      return;
+    }
+
+    // Activar: exigir confirmación biométrica del dispositivo antes de dejarlo activo.
+    this.biometricBusy = true;
+    try {
+      const ok = await this.biometricService.authenticate();
+      if (!ok) {
+        await this.showToast(
+          'No se pudo confirmar la biometría. El acceso biométrico no se ha activado.',
+          'danger'
+        );
+        return;
+      }
+      this.biometricEnabled = true;
+      this.biometricService.setBiometricEnabled(true);
       const token = this.authService.getToken();
       if (token) {
-        void this.biometricService.saveBiometricToken(token);
+        await this.biometricService.saveBiometricToken(token);
       }
+      this.biometricService.markBiometricUnlockSessionOk();
+      await this.showToast('Acceso biométrico activado', 'success');
+    } finally {
+      this.biometricBusy = false;
     }
   }
 

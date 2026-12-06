@@ -56,7 +56,12 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   get geoBlockVisible(): boolean {
-    if (!this.authService.isLoggedIn() || this.geoState === 'allowed') {
+    // No mostrar mientras se consulta backend/ubicación; solo tras un resultado denegatorio.
+    if (
+      !this.authService.isLoggedIn() ||
+      this.geoState === 'allowed' ||
+      this.geoState === 'checking'
+    ) {
       return false;
     }
     const path = (this.currentRoute || this.router.url || '').split('?')[0];

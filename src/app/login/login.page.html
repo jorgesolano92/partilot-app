@@ -71,8 +71,16 @@
         class="btn-biometric"
         (click)="loginBiometrico()"
         [disabled]="loading"
-        aria-label="Acceso biométrico">
-        <img src="assets/face_id.svg" alt="Face ID" class="faceid-icon">
+        [attr.aria-label]="isFaceBiometric ? 'Acceso con Face ID' : 'Acceso con huella'">
+        <img
+          *ngIf="isFaceBiometric"
+          src="assets/face_id.svg"
+          alt="Face ID"
+          class="faceid-icon">
+        <span
+          *ngIf="!isFaceBiometric"
+          class="material-symbols-rounded fingerprint-icon"
+          aria-hidden="true">fingerprint</span>
       </button>
     </div>
 

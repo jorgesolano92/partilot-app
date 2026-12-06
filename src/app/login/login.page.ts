@@ -1,5 +1,7 @@
 import { Component } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
+import { BiometryType } from '@aparajita/capacitor-biometric-auth';
 import { AuthService } from '../core/services/auth.service';
 import { AlertController } from '@ionic/angular';
 import { BiometricService } from '../core/services/biometric.service';
@@ -21,6 +23,8 @@ export class LoginPage {
   biometricReady = false;
   biometricEnabled = false;
   biometricIcon = 'finger-print-outline';
+  /** Face ID solo en iOS con biometría facial; Android siempre huella. */
+  isFaceBiometric = false;
 
   constructor(
     public authService: AuthService,
@@ -49,6 +53,14 @@ export class LoginPage {
     this.biometricReady = await this.biometricService.isBiometryAvailable();
     this.biometricEnabled = this.biometricService.isBiometricEnabled();
     this.biometricIcon = await this.biometricService.getBiometricIconName();
+    if (Capacitor.getPlatform() === 'android') {
+      this.isFaceBiometric = false;
+      this.biometricIcon = 'finger-print-outline';
+    } else {
+      const type = await this.biometricService.getBiometryType();
+      this.isFaceBiometric =
+        type === BiometryType.faceId || type === BiometryType.faceAuthentication;
+    }
   }
 
   private navigateByRole() {

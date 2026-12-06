@@ -112,6 +112,30 @@ ion-tabs.ion-tabs-strip-sheet::after {
   z-index: 0;
 }
 
+/*
+ * En Android (modo oscuro del sistema) el WebView pinta negro detrás del panel
+ * redondeado (.app-sheet-panel). Forzar el mismo gris del header (#f5f5f5).
+ */
+html,
+body,
+ion-app,
+ion-router-outlet {
+  background: #f5f5f5 !important;
+  --background: #f5f5f5;
+  color-scheme: light only;
+}
+
+ion-tabs,
+ion-tabs.white-sheet-bottom {
+  background: #f5f5f5 !important;
+  --background: #f5f5f5 !important;
+}
+
+ion-tabs::part(container),
+ion-tabs .tabs-inner {
+  background: #f5f5f5 !important;
+}
+
 /* Estructura común (cabecera gris #f5f5f5 + cuerpo blanco redondeado hasta abajo) */
 .app-sheet-header {
   background: #f5f5f5;
@@ -232,8 +256,14 @@ ion-toast.partilot-toast-err {
 
 .app-sheet-content {
   --background: #f5f5f5 !important;
+  background: #f5f5f5 !important;
   --overflow: hidden;
   font-family: 'Instrument Sans', sans-serif;
+}
+
+.app-sheet-content::part(background),
+.app-sheet-content::part(scroll) {
+  background: #f5f5f5 !important;
 }
 
 .app-sheet-container {
@@ -437,8 +467,10 @@ ion-tab-bar.tab-box ion-tab-button.tab-pill-active {
 
 /* Estilos globales basados en diseño Figma */
 body {
-  --ion-background-color: #F5F6F7;
+  --ion-background-color: #f5f5f5;
+  --ion-background-color-rgb: 245, 245, 245;
   --ion-text-color: #212529;
+  background: #f5f5f5 !important;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
