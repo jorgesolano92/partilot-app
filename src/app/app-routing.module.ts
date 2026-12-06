@@ -34,11 +34,13 @@ const routes: Routes = [
   },
   {
     path: 'regalar-participacion',
-    loadChildren: () => import('./regalar-participacion/regalar-participacion.module').then( m => m.RegalarParticipacionPageModule)
+    loadChildren: () => import('./regalar-participacion/regalar-participacion.module').then( m => m.RegalarParticipacionPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'movimientos',
-    loadChildren: () => import('./movimientos/movimientos.module').then( m => m.MovimientosPageModule)
+    loadChildren: () => import('./movimientos/movimientos.module').then( m => m.MovimientosPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'notificaciones',
@@ -47,7 +49,8 @@ const routes: Routes = [
   },
   {
     path: 'notificacion-detalle',
-    loadChildren: () => import('./notificacion-detalle/notificacion-detalle.module').then( m => m.NotificacionDetallePageModule)
+    loadChildren: () => import('./notificacion-detalle/notificacion-detalle.module').then( m => m.NotificacionDetallePageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'preguntas-frecuentes',
@@ -97,47 +100,58 @@ const routes: Routes = [
   },
       {
         path: 'gestor-participaciones',
-        loadChildren: () => import('./gestor-participaciones/gestor-participaciones.module').then( m => m.GestorParticipacionesPageModule)
+        loadChildren: () => import('./gestor-participaciones/gestor-participaciones.module').then( m => m.GestorParticipacionesPageModule),
+        canActivate: [loggedInGuard]
       },
       {
         path: 'gestor-home',
-        loadChildren: () => import('./gestor-home/gestor-home.module').then( m => m.GestorHomePageModule)
+        loadChildren: () => import('./gestor-home/gestor-home.module').then( m => m.GestorHomePageModule),
+        canActivate: [loggedInGuard]
       },
       {
         path: 'gestor-vendedores',
-        loadChildren: () => import('./gestor-vendedores/gestor-vendedores.module').then( m => m.GestorVendedoresPageModule)
+        loadChildren: () => import('./gestor-vendedores/gestor-vendedores.module').then( m => m.GestorVendedoresPageModule),
+        canActivate: [loggedInGuard]
       },
       {
         path: 'gestor-devolucion',
-        loadChildren: () => import('./gestor-devolucion/gestor-devolucion.module').then( m => m.GestorDevolucionPageModule)
+        loadChildren: () => import('./gestor-devolucion/gestor-devolucion.module').then( m => m.GestorDevolucionPageModule),
+        canActivate: [loggedInGuard]
       },
       {
         path: 'gestor-pago',
-        loadChildren: () => import('./gestor-pago/gestor-pago.module').then( m => m.GestorPagoPageModule)
+        loadChildren: () => import('./gestor-pago/gestor-pago.module').then( m => m.GestorPagoPageModule),
+        canActivate: [loggedInGuard]
       },
   {
     path: 'config-venta',
-    loadChildren: () => import('./config-venta/config-venta.module').then( m => m.ConfigVentaPageModule)
+    loadChildren: () => import('./config-venta/config-venta.module').then( m => m.ConfigVentaPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'cuenta-cobro',
-    loadChildren: () => import('./cuenta-cobro/cuenta-cobro.module').then( m => m.CuentaCobroPageModule)
+    loadChildren: () => import('./cuenta-cobro/cuenta-cobro.module').then( m => m.CuentaCobroPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'perfil',
-    loadChildren: () => import('./perfil/perfil.module').then( m => m.PerfilPageModule)
+    loadChildren: () => import('./perfil/perfil.module').then( m => m.PerfilPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'cartera',
-    loadChildren: () => import('./cartera/cartera.module').then( m => m.CarteraPageModule)
+    loadChildren: () => import('./cartera/cartera.module').then( m => m.CarteraPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'escaner',
-    loadChildren: () => import('./escaner/escaner.module').then( m => m.EscanerPageModule)
+    loadChildren: () => import('./escaner/escaner.module').then( m => m.EscanerPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'resultados',
-    loadChildren: () => import('./resultados/resultados.module').then( m => m.ResultadosPageModule)
+    loadChildren: () => import('./resultados/resultados.module').then( m => m.ResultadosPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'comprobar-numero',
@@ -151,15 +165,18 @@ const routes: Routes = [
   },
   {
     path: 'loteria-social',
-    loadChildren: () => import('./loteria-social/loteria-social.module').then( m => m.LoteriaSocialPageModule)
+    loadChildren: () => import('./loteria-social/loteria-social.module').then( m => m.LoteriaSocialPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'entidad-detalle',
-    loadChildren: () => import('./entidad-detalle/entidad-detalle.module').then( m => m.EntidadDetallePageModule)
+    loadChildren: () => import('./entidad-detalle/entidad-detalle.module').then( m => m.EntidadDetallePageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'historial',
-    loadChildren: () => import('./historial/historial.module').then( m => m.HistorialPageModule)
+    loadChildren: () => import('./historial/historial.module').then( m => m.HistorialPageModule),
+    canActivate: [loggedInGuard]
   },
   {
     path: 'cobrar-gestionar',

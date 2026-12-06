@@ -17,6 +17,12 @@ export type SpainLocationState =
  * de España, así que estas cuentas no pasan por la comprobación de ubicación.
  */
 const REVIEW_EXEMPT_EMAILS = ['demo@partilot.es', '15loteria@gmail.com'];
+/**
+ * Cuentas desechables para que App Review pruebe el borrado de cuenta sin
+ * registrarse (el registro exige estar en España): demo+algo@partilot.es o
+ * revision[+algo]@partilot.es. Solo las crea Partilot desde España.
+ */
+const REVIEW_EXEMPT_PATTERN = /^(demo|revision)(\+[a-z0-9._-]+)?@partilot\.es$/;
 
 /**
  * Rutas accesibles sin comprobar la ubicación: arranque, login, desbloqueo
@@ -57,7 +63,7 @@ export class SpainLocationService {
     try {
       const user = JSON.parse(localStorage.getItem('user') || 'null');
       const email = String(user?.email || '').trim().toLowerCase();
-      return !!email && REVIEW_EXEMPT_EMAILS.includes(email);
+      return !!email && (REVIEW_EXEMPT_EMAILS.includes(email) || REVIEW_EXEMPT_PATTERN.test(email));
     } catch {
       return false;
     }
