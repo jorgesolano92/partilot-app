@@ -11,6 +11,13 @@ export const environment = {
   loteriaSocialWebUrl: 'https://partilot.es',
 
   /**
+   * Fallback local si el API no responde. El valor real lo marca el backend
+   * (`PARTILOT_SPAIN_LOCATION_GATE` → sync-status.spain_location_gate).
+   * false = acceso global (revisión tiendas).
+   */
+  spainLocationGate: false,
+
+  /**
    * Ruta relativa a `apiUrl` para registrar el token FCM (POST JSON `{ fcm_token }`).
    * Laravel: `NotificationController::registerToken` bajo middleware `auth.api`.
    */

@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, firstValueFrom, timeout } from 'rxjs';
 import { Capacitor } from '@capacitor/core';
+import { environment } from '../../../environments/environment';
 
 export type SpainLocationState =
   | 'checking'
@@ -13,6 +15,10 @@ export type SpainLocationState =
  * Comprueba si el dispositivo está en territorio español (bounding box,
  * incluidas Canarias, Baleares, Ceuta y Melilla).
  *
+ * La restricción se activa solo si el backend (`spain_location_gate`) o el
+ * fallback de `environment.spainLocationGate` están en true. Por defecto false
+ * (acceso global / revisión de tiendas).
+ *
  * Método: `navigator.geolocation.getCurrentPosition` (WebView / browser).
  * En Android hace falta ACCESS_COARSE/FINE_LOCATION en el Manifest.
  */
@@ -23,6 +29,10 @@ export class SpainLocationService {
 
   /** Timeout duro para no quedarse eternamente en "Comprobando…". */
   private readonly hardTimeoutMs = 16000;
+
+  private gateResolved: boolean | null = null;
+
+  constructor(private http: HttpClient) {}
 
   get currentState(): SpainLocationState {
     return this.state$.value;
@@ -35,6 +45,12 @@ export class SpainLocationService {
 
   async ensureSpainAccess(): Promise<SpainLocationState> {
     if (this.skipOnLocalWeb) {
+      this.state$.next('allowed');
+      return 'allowed';
+    }
+
+    const gateOn = await this.isSpainLocationGateEnabled();
+    if (!gateOn) {
       this.state$.next('allowed');
       return 'allowed';
     }
@@ -66,6 +82,33 @@ export class SpainLocationService {
       this.state$.next('unavailable');
       return 'unavailable';
     }
+  }
+
+  /**
+   * Lee el flag del API (`/app/sync-status`). Si falla, usa
+   * `environment.spainLocationGate` (default false).
+   */
+  private async isSpainLocationGateEnabled(): Promise<boolean> {
+    if (this.gateResolved !== null) {
+      return this.gateResolved;
+    }
+
+    const fallback = environment.spainLocationGate === true;
+
+    try {
+      const res = await firstValueFrom(
+        this.http
+          .get<{ spain_location_gate?: boolean }>(`${environment.apiUrl}/app/sync-status`, {
+            params: { scope: 'results' },
+          })
+          .pipe(timeout(8000))
+      );
+      this.gateResolved = res?.spain_location_gate === true;
+    } catch {
+      this.gateResolved = fallback;
+    }
+
+    return this.gateResolved;
   }
 
   private getCurrentPosition(): Promise<GeolocationPosition> {

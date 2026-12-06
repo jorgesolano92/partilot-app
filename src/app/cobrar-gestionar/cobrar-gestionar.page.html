@@ -1,50 +1,43 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/tab1"></ion-back-button>
-    </ion-buttons>
-    <ion-title></ion-title>
-    <div class="header-content">
-      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-    </div>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-  </ion-toolbar>
-</ion-header>
+<app-sheet-header
+  [showBack]="true"
+  [customBack]="mostrarModalConfigDonacion"
+  (backClick)="cerrarModalConfigDonacion()"
+  defaultBackHref="/tabs/tab1">
+</app-sheet-header>
 
-<ion-content [fullscreen]="true" class="cobrar-gestionar-content">
+<ion-content class="cobrar-gestionar-content app-sheet-content">
   
-  <div class="main-container">
+  <div class="main-container app-sheet-container">
+    <div class="app-sheet-panel">
+    <ng-container *ngIf="!mostrarModalConfigDonacion">
     <!-- Título y subtítulo -->
     <div class="header-section">
       <h1 class="page-title">
-        <ion-icon name="cash-outline" class="title-icon"></ion-icon>
-        Cobrar / Gestionar
+        <span class="material-symbols-rounded title-icon" aria-hidden="true">confirmation_number</span>
+        <span>Cobrar / Gestionar</span>
       </h1>
       <p class="page-subtitle">Gestiona tus participaciones</p>
     </div>
 
-    <!-- Botones de acción -->
+    <!-- Dos botones de acción principales -->
     <div class="actions-section">
-      <ion-button 
-        class="action-button cobrar-button" style="font-size: 12px !important;"
-        [class.active]="modoCobro"
-        (click)="modoCobro = true; modoDonacion = false">
-        <ion-icon name="hand-left-outline" slot="start"></ion-icon>
-        Cobrar + Participación/es
-      </ion-button>
-      
-      <ion-button 
-        class="action-button donar-button" style="font-size: 12px !important;"
-        [class.active]="modoDonacion"
+      <button
+        type="button"
+        class="action-pill-btn"
+        [class.is-active]="modoCobro"
+        (click)="iniciarCobro()">
+        <span class="material-symbols-rounded action-icon" aria-hidden="true">qr_code_2</span>
+        <span class="action-label">Cobrar<br>Participación/es</span>
+      </button>
+
+      <button
+        type="button"
+        class="action-pill-btn"
+        [class.is-active]="modoDonacion"
         (click)="iniciarDonacion()">
-        <ion-icon name="gift-outline" slot="start"></ion-icon>
-        Donar / Generar código recarga
-      </ion-button>
+        <span class="material-symbols-rounded action-icon" aria-hidden="true">confirmation_number</span>
+        <span class="action-label">Donar / Generar<br>código recarga</span>
+      </button>
     </div>
 
     <!-- Carga -->
@@ -69,15 +62,22 @@
       </p>
     </div>
 
-    <!-- Premios bloqueados (aún no activados por la entidad / PARTILOT) -->
-    <div class="blocked-prizes-section" *ngIf="modoCobro && !loading && participacionesBloqueadas.length > 0">
-      <h3 class="blocked-title">Premios pendientes de activación</h3>
+    <!-- Premios en gestión (provisión de fondos / habilitación en curso) -->
+    <div class="blocked-prizes-section" *ngIf="(modoCobro || modoDonacion) && !loading && participacionesBloqueadas.length > 0">
+      <h3 class="blocked-title">Premios en gestión</h3>
+      <p class="blocked-subtitle">
+        Estamos en contacto con la entidad para organizar el cobro. En cuanto sea posible podrás gestionar tus premios desde aquí.
+      </p>
       <div class="blocked-prize-card" *ngFor="let p of participacionesBloqueadas">
         <div class="blocked-prize-header">
           <strong>{{ p.entidad }}</strong>
-          <span class="blocked-amount">€{{ (p.premio ?? 0) | number:'1.2-2' }}</span>
+          <span class="blocked-amount">{{ (p.premio ?? 0) | number:'1.2-2' }}€</span>
         </div>
-        <p class="blocked-message">{{ p.user_message || 'El cobro aún no está habilitado para esta participación.' }}</p>
+        <p class="blocked-message">
+          {{ p.block_reason === 'funds_pending'
+            ? '¡Enhorabuena! Estamos coordinando con la entidad la habilitación del cobro para que puedas gestionar tu premio muy pronto.'
+            : (p.user_message || 'El cobro aún no está habilitado para esta participación.') }}
+        </p>
         <small class="blocked-sorteo" *ngIf="p.sorteo">Sorteo: {{ p.sorteo }}</small>
       </div>
     </div>
@@ -104,193 +104,73 @@
           </div>
         </div>
         
-        <div class="participacion-info">
-          <div class="participacion-header">
+        <div class="participacion-body">
+          <div class="card-row-top">
             <span class="entidad">{{ participacion.entidad }}</span>
-            <span class="numero-reservado">{{ participacion.numeroReservado || participacion.numero }}</span>
-            <span class="numero-participacion" *ngIf="participacion.numeroParticipacion">{{ participacion.numeroParticipacion }}</span>
-          </div>
-        </div>
-        
-        <div class="participacion-right">
-          <div class="participacion-meta">
-            <span class="sorteo" *ngIf="participacion.sorteo">Sorteo: {{ participacion.sorteo }}</span>
             <span class="fecha">
-              <ion-icon name="calendar-outline"></ion-icon>
+              <span class="material-symbols-rounded fecha-icon" aria-hidden="true">calendar_today</span>
               {{ participacion.fechaSorteo || '—' }}
             </span>
-            <span class="importe">€{{ (participacion.premio ?? participacion.importeTotal) | number:'1.2-2' }}</span>
           </div>
-          <ion-icon name="information-circle-outline" class="info-icon"></ion-icon>
+          <div class="card-row-bottom">
+            <span class="numero-reservado">{{ participacion.numeroReservado || participacion.numero }}</span>
+            <div class="card-bottom-right">
+              <span class="importe">{{ (participacion.premio ?? participacion.importeTotal) | number:'1.2-2' }}€</span>
+              <span class="chevron-circle" aria-hidden="true">
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Footer con total y botón de acción -->
+    <!-- Footer flotante con total y botón de acción encima del menú inferior -->
     <div class="footer-actions" *ngIf="(modoCobro || modoDonacion) && participacionesSeleccionadas.size > 0">
       <div class="total-section">
         <span class="total-label">Importe total</span>
-        <span class="total-amount">€{{ importeTotal | number:'1.2-2' }}</span>
+        <div class="total-pill">
+          <span class="total-amount">{{ importeTotal | number:'1.2-2' }}€</span>
+        </div>
       </div>
-      <ion-button 
-        class="action-footer-button" 
+      <button
+        type="button"
+        class="action-footer-button"
         (click)="modoCobro ? continuarCobro() : continuarDonacion()">
         {{ modoCobro ? 'Cobrar' : 'Donar / Generar' }}
-      </ion-button>
+      </button>
     </div>
-  </div>
+    </ng-container>
 
-</ion-content>
-
-<!-- Modal: Datos Necesarios -->
-<div class="modal-overlay bottom-sheet" *ngIf="mostrarModalDatos" (click)="cerrarModalDatos()">
-  <div class="modal-container datos-modal bottom-sheet-content" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2 class="modal-title">Datos Necesarios</h2>
-      <ion-button fill="clear" class="close-button" (click)="cerrarModalDatos()">
-        <ion-icon name="close"></ion-icon>
-      </ion-button>
-    </div>
-    
-    <div class="modal-content">
-      <p class="modal-subtitle">{{ modoDonacion ? 'Rellena tus datos para la donación' : 'Rellena tus datos para el cobro' }}</p>
-      
-      <ion-item class="modal-input-item">
-        <ion-icon name="person-outline" slot="start"></ion-icon>
-        <ion-label position="stacked">Nombre<ion-text color="danger">*</ion-text></ion-label>
-        <ion-input 
-          [(ngModel)]="datosPersonales.nombre" 
-          placeholder="Nombre"
-          type="text"></ion-input>
-      </ion-item>
-      
-      <ion-item class="modal-input-item">
-        <ion-icon name="people-outline" slot="start"></ion-icon>
-        <ion-label position="stacked">Apellidos<ion-text color="danger">*</ion-text></ion-label>
-        <ion-input 
-          [(ngModel)]="datosPersonales.apellidos" 
-          placeholder="Apellidos"
-          type="text"></ion-input>
-      </ion-item>
-      
-      <ion-item class="modal-input-item">
-        <ion-icon name="id-card-outline" slot="start"></ion-icon>
-        <ion-label position="stacked">Nif / Nie</ion-label>
-        <ion-input 
-          [(ngModel)]="datosPersonales.nif" 
-          placeholder="Nif / Nie"
-          type="text"></ion-input>
-      </ion-item>
-
-      <div class="modal-info-text" *ngIf="modoDonacion">
-        <p class="info-title">Importante:</p>
-        <p>Para recibir tu certificado de donación (válido para beneficios fiscales), completa todos los datos requeridos. Si no los rellenas, <strong>la donación será anónima</strong> y no se emitirá certificado.</p>
+    <!-- Vista integrada: Donar/ Generar código -->
+    <div class="config-donacion-view" *ngIf="mostrarModalConfigDonacion">
+      <div class="config-donacion-header">
+        <h1 class="config-donacion-title">Donar/ Generar código</h1>
+        <p class="config-donacion-subtitle">Gestiona tus participaciones</p>
       </div>
-      
-      <div class="modal-footer">
-        <div style="display: flex; gap: 12px; width: 100%;" *ngIf="modoDonacion">
-          <ion-button 
-            class="omitir-button" 
-            fill="outline"
-            expand="block"
-            (click)="omitirDatos()"
-            style="flex: 1;">
-            Omitir
-          </ion-button>
-          <ion-button 
-            class="guardar-button" 
-            expand="block"
-            (click)="enviarDatos()"
-            style="flex: 1;">
-            Enviar
-          </ion-button>
-        </div>
-        <ion-button 
-          *ngIf="!modoDonacion"
-          class="guardar-button" 
-          expand="block"
-          (click)="guardarDatos()">
-          Guardar
-        </ion-button>
-      </div>
-    </div>
-  </div>
-</div>
 
-<!-- Modal: Número de Cuenta -->
-<div class="modal-overlay bottom-sheet" *ngIf="mostrarModalCuenta" (click)="cerrarModalCuenta()">
-  <div class="modal-container cuenta-modal bottom-sheet-content" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2 class="modal-title">Número de Cuenta</h2>
-      <ion-button fill="clear" class="close-button" (click)="cerrarModalCuenta()">
-        <ion-icon name="close"></ion-icon>
-      </ion-button>
-    </div>
-    
-    <div class="modal-content">
-      <p class="modal-subtitle">Introduce el número de cuenta Bancaria</p>
-      
-      <ion-item class="modal-input-item iban-input-item">
-        <span slot="start" class="iban-prefix">ES</span>
-        <ion-input 
-          [(ngModel)]="ibanFormateado" 
-          (ionInput)="onIbanInput($event)"
-          placeholder="12 1234 1234 12 1234567890"
-          inputmode="numeric"
-          maxlength="26"></ion-input>
-      </ion-item>
-      
-      <div class="security-message">
-        <p>Por motivos de seguridad, <strong>no almacenamos</strong> tu número de cuenta en nuestros servidores. Cada vez que desees cobrar un premio, deberás introducirlo nuevamente.</p>
-      </div>
-      
-      <div class="modal-footer">
-        <ion-button 
-          class="cobrar-button-modal" 
-          expand="block"
-          (click)="procesarCobro()">
-          Continuar
-        </ion-button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: Configuración Donación -->
-<div class="modal-overlay bottom-sheet" *ngIf="mostrarModalConfigDonacion" (click)="cerrarModalConfigDonacion()">
-  <div class="modal-container config-donacion-modal bottom-sheet-content" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2 class="modal-title">Donar/ Generar código</h2>
-      <ion-button fill="clear" class="close-button" (click)="cerrarModalConfigDonacion()">
-        <ion-icon name="close"></ion-icon>
-      </ion-button>
-    </div>
-    
-    <div class="modal-content config-modal-content">
-      <p class="modal-subtitle" style="text-align: center; padding: 0; margin-bottom: 16px;">Gestiona tus participaciones</p>
-      
       <div class="importe-total-display">
         <span class="importe-label">Importe total</span>
         <div class="importe-value-container">
-          <span class="importe-value">€{{ importeTotal | number:'1.2-2' }}</span>
+          <span class="importe-value">{{ importeTotal | number:'1.2-2' }}€</span>
         </div>
       </div>
 
-      <div class="slider-container" *ngIf="codigoRecargaDisponible; else soloDonacion">
+      <div class="slider-container" *ngIf="codigoRecargaDisponible; else soloDonacionView">
+        <div class="slider-labels">
+          <span class="slider-pill">{{ importeDonacion | number:'1.2-2' }}€</span>
+          <span class="slider-pill">{{ importeCodigo | number:'1.2-2' }}€</span>
+        </div>
         <ion-range
+          class="donacion-range"
           [(ngModel)]="porcentajeDonacion"
           min="0"
           max="100"
           step="5"
-          (ionChange)="actualizarPorcentajes($event)"
-          color="primary">
+          (ionChange)="actualizarPorcentajes($event)">
         </ion-range>
-        <div class="slider-labels">
-          <span>€{{ importeDonacion | number:'1.2-2' }}</span>
-          <span>€{{ importeCodigo | number:'1.2-2' }}</span>
-        </div>
       </div>
-      <ng-template #soloDonacion>
+      <ng-template #soloDonacionView>
         <div class="alert-info-donacion">
           <p class="mb-0">Esta administración no tiene API de códigos de recarga configurada. El importe total se donará a la entidad.</p>
         </div>
@@ -301,7 +181,7 @@
           <p class="box-label">Donación <br> a una entidad</p>
           <p class="box-percentage">{{ porcentajeDonacion }}%</p>
           <div class="box-amount-container">
-            <span class="box-amount">€{{ importeDonacion | number:'1.2-2' }}</span>
+            <span class="box-amount">{{ importeDonacion | number:'1.2-2' }}€</span>
           </div>
         </div>
 
@@ -309,75 +189,268 @@
           <p class="box-label">Generación <br> código</p>
           <p class="box-percentage">{{ 100 - porcentajeDonacion }}%</p>
           <div class="box-amount-container">
-            <span class="box-amount">€{{ importeCodigo | number:'1.2-2' }}</span>
+            <span class="box-amount">{{ importeCodigo | number:'1.2-2' }}€</span>
           </div>
         </div>
       </div>
-      
-      <div class="modal-footer">
-        <ion-button 
-          class="donar-generar-button" 
-          expand="block"
+
+      <div class="config-donacion-footer">
+        <button
+          type="button"
+          class="donar-generar-pill-btn"
           (click)="procesarDonacion()">
           {{ codigoRecargaDisponible ? 'Donar y Generar' : 'Donar' }}
-        </ion-button>
+        </button>
+      </div>
+    </div>
+    </div>
+  </div>
+
+</ion-content>
+
+<!-- Modal: Datos Necesarios -->
+<div class="modal-overlay bottom-sheet" *ngIf="mostrarModalDatos" (click)="cerrarModalDatos()">
+  <div class="modal-container datos-modal bottom-sheet-content" (click)="$event.stopPropagation()">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <h2 class="modal-title">
+          <span class="material-symbols-rounded modal-title-icon" aria-hidden="true">storefront</span>
+          <span>Datos Necesarios</span>
+        </h2>
+        <p class="modal-subtitle">{{ modoDonacion ? 'Rellena tus datos para la donación' : 'Rellena tus datos para el cobro' }}</p>
+      </div>
+      <button type="button" class="modal-close-circle" (click)="cerrarModalDatos()" aria-label="Cerrar">
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <div class="modal-content">
+      <div class="pill-input-wrap">
+        <span class="material-symbols-rounded input-icon" aria-hidden="true">badge</span>
+        <ion-input
+          class="pill-input-field"
+          [(ngModel)]="datosPersonales.nombre"
+          placeholder="Nombre"
+          type="text"></ion-input>
+      </div>
+
+      <div class="pill-input-wrap">
+        <span class="material-symbols-rounded input-icon" aria-hidden="true">group</span>
+        <ion-input
+          class="pill-input-field"
+          [(ngModel)]="datosPersonales.apellidos"
+          placeholder="Apellidos"
+          type="text"></ion-input>
+      </div>
+
+      <div class="pill-input-wrap">
+        <span class="material-symbols-rounded input-icon" aria-hidden="true">id_card</span>
+        <ion-input
+          class="pill-input-field"
+          [(ngModel)]="datosPersonales.nif"
+          placeholder="Nif / Nie"
+          type="text"></ion-input>
+      </div>
+
+      <div class="modal-info-text" *ngIf="modoDonacion">
+        <p><strong>Importante:</strong> Para recibir tu <strong>certificado de donación</strong> (válido para beneficios fiscales), completa todos los datos requeridos. Si no los rellenas, <strong>la donación será anónima</strong> y no se emitirá certificado.</p>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-footer-row" *ngIf="modoDonacion">
+          <button type="button" class="modal-pill-btn secondary" (click)="omitirDatos()">
+            Omitir
+          </button>
+          <button type="button" class="modal-pill-btn primary" [disabled]="!datosDonacionCompletos" (click)="enviarDatos()">
+            Enviar
+          </button>
+        </div>
+        <button
+          *ngIf="!modoDonacion"
+          type="button"
+          class="modal-pill-btn primary"
+          (click)="guardarDatos()">
+          Guardar
+        </button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Modal: Mensaje de Éxito (Modal normal centrado) -->
-<ion-modal [isOpen]="mostrarMensajeExito" (didDismiss)="cerrarMensajeExito()" class="success-modal-normal">
-  <ng-template>
-    <div class="modal-success-container">
-      <div class="success-icon">
-        <ion-icon name="checkmark-circle" color="success"></ion-icon>
+<!-- Modal: Número de Cuenta -->
+<div class="modal-overlay bottom-sheet" *ngIf="mostrarModalCuenta" (click)="cerrarModalCuenta()">
+  <div class="modal-container cuenta-modal datos-modal bottom-sheet-content" [class.is-keypad-open]="ibanKeypadVisible" (click)="$event.stopPropagation()">
+    <div class="sheet-grab-handle" aria-hidden="true"></div>
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <h2 class="modal-title">
+          <span class="material-symbols-rounded modal-title-icon" aria-hidden="true">storefront</span>
+          <span>Número de Cuenta</span>
+        </h2>
+        <p class="modal-subtitle">Introduce el número de cuenta Bancaria</p>
       </div>
-      
-      <h2 class="modal-title success-title">
-        <span *ngIf="tipoMensaje === 'cobro'">Revisa tu email</span>
-        <span *ngIf="tipoMensaje === 'donacion'">Donación Registrada con éxito</span>
-        <span *ngIf="tipoMensaje === 'codigo'">Código recarga generado con éxito</span>
-      </h2>
-      
-      <div class="modal-content success-content">
-        <p *ngIf="tipoMensaje === 'cobro'">
-          Te hemos enviado un email con un enlace para <strong>confirmar tu solicitud de cobro</strong>. Hasta que no confirmes, la entidad no gestionará el pago.
-        </p>
-        <p *ngIf="tipoMensaje === 'cobro'" class="success-note">
-          Si no lo recibes en unos minutos, revisa la carpeta de spam. El enlace expira en 48 horas.
-        </p>
+      <button type="button" class="modal-close-circle" (click)="cerrarModalCuenta()" aria-label="Cerrar">
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
+    </div>
 
-        <p *ngIf="tipoMensaje === 'donacion'">
-          Tu donación ha sido registrada correctamente y enviada a la entidad emisora de las participaciones.
-        </p>
-        <p *ngIf="tipoMensaje === 'donacion'" class="success-note">
-          ¡Gracias por tu gesto solidario!
-        </p>
-
-        <div *ngIf="tipoMensaje === 'codigo'" class="codigo-section">
-          <p>Tu código de recarga es:</p>
-          <div class="codigo-display">{{ codigoRecarga }}</div>
-          <p class="codigo-info">
-            Podrás canjearlo en la Administración de Lotería<ng-container *ngIf="resultadoDonacion?.administracion_nombre"> <strong>{{ resultadoDonacion.administracion_nombre }}</strong></ng-container>.
-          </p>
-          <p class="codigo-info">
-            También puedes consultar el código en la sección "Movimientos" de la app. Además, te lo hemos enviado por email para que lo tengas siempre a mano.
-          </p>
-        </div>
+    <div class="modal-content">
+      <div class="iban-segments-row" [class.is-invalid]="ibanInvalido" [class.is-valid]="ibanValidado" (paste)="onIbanPaste($event)">
+        <span class="iban-es-prefix">ES</span>
+        <input
+          id="ibanPart0"
+          type="text"
+          inputmode="none"
+          maxlength="2"
+          placeholder="12"
+          class="iban-seg-input seg-2"
+          [class.is-active]="ibanKeypadVisible && activeIbanPartIndex === 0"
+          [value]="ibanParts[0]"
+          (focus)="focusIbanSegment(0)"
+          (click)="focusIbanSegment(0)"
+          (input)="onIbanPartInput(0, $event)"
+          (keydown)="onIbanPartKeydown(0, $event)" />
+        <input
+          id="ibanPart1"
+          type="text"
+          inputmode="none"
+          maxlength="4"
+          placeholder="1234"
+          class="iban-seg-input seg-4"
+          [class.is-active]="ibanKeypadVisible && activeIbanPartIndex === 1"
+          [value]="ibanParts[1]"
+          (focus)="focusIbanSegment(1)"
+          (click)="focusIbanSegment(1)"
+          (input)="onIbanPartInput(1, $event)"
+          (keydown)="onIbanPartKeydown(1, $event)" />
+        <input
+          id="ibanPart2"
+          type="text"
+          inputmode="none"
+          maxlength="4"
+          placeholder="1234"
+          class="iban-seg-input seg-4"
+          [class.is-active]="ibanKeypadVisible && activeIbanPartIndex === 2"
+          [value]="ibanParts[2]"
+          (focus)="focusIbanSegment(2)"
+          (click)="focusIbanSegment(2)"
+          (input)="onIbanPartInput(2, $event)"
+          (keydown)="onIbanPartKeydown(2, $event)" />
+        <input
+          id="ibanPart3"
+          type="text"
+          inputmode="none"
+          maxlength="2"
+          placeholder="12"
+          class="iban-seg-input seg-2"
+          [class.is-active]="ibanKeypadVisible && activeIbanPartIndex === 3"
+          [value]="ibanParts[3]"
+          (focus)="focusIbanSegment(3)"
+          (click)="focusIbanSegment(3)"
+          (input)="onIbanPartInput(3, $event)"
+          (keydown)="onIbanPartKeydown(3, $event)" />
+        <input
+          id="ibanPart4"
+          type="text"
+          inputmode="none"
+          maxlength="10"
+          placeholder="1234567890"
+          class="iban-seg-input seg-10"
+          [class.is-active]="ibanKeypadVisible && activeIbanPartIndex === 4"
+          [value]="ibanParts[4]"
+          (focus)="focusIbanSegment(4)"
+          (click)="focusIbanSegment(4)"
+          (input)="onIbanPartInput(4, $event)"
+          (keydown)="onIbanPartKeydown(4, $event)"
+          (keyup.enter)="procesarCobro()" />
       </div>
-      
+
+      <p class="iban-validation-msg is-error" *ngIf="ibanInvalido">
+        El número de cuenta no es válido. Comprueba los dígitos de control.
+      </p>
+
+      <div class="security-box">
+        <p>Por motivos de seguridad, <strong>no almacenamos</strong> tu número de cuenta en nuestros servidores. Cada vez que desees cobrar un premio, deberás introducirlo nuevamente</p>
+      </div>
+
+      <div class="iban-keypad" *ngIf="ibanKeypadVisible">
+        <button type="button" class="keypad-key" *ngFor="let d of ['1','2','3','4','5','6','7','8','9']" (click)="pressIbanDigit(d)">
+          {{ d }}
+        </button>
+        <div class="keypad-spacer" aria-hidden="true"></div>
+        <button type="button" class="keypad-key" (click)="pressIbanDigit('0')">0</button>
+        <button type="button" class="keypad-key keypad-backspace" (click)="pressIbanBackspace()" aria-label="Borrar dígito">
+          <span class="material-symbols-rounded" aria-hidden="true">backspace</span>
+        </button>
+      </div>
+
       <div class="modal-footer">
-        <ion-button 
-          class="aceptar-button" 
-          expand="block"
-          (click)="cerrarMensajeExito()">
-          Aceptar
-        </ion-button>
+        <button
+          type="button"
+          class="cuenta-cobrar-pill-btn"
+          [disabled]="!ibanValidado"
+          (click)="procesarCobro()">
+          Cobrar
+        </button>
       </div>
     </div>
-  </ng-template>
-</ion-modal>
+  </div>
+</div>
+
+<!-- Configuración Donación ahora se muestra integrada en .config-donacion-view dentro de .app-sheet-panel -->
+
+<!-- Modal: Mensaje de Éxito (centrado sobre el menú inferior) -->
+<div class="modal-overlay cobro-exito-overlay" *ngIf="mostrarMensajeExito" (click)="cerrarMensajeExito()">
+  <div class="modal-container cobro-exito-card" (click)="$event.stopPropagation()">
+    <h2 class="cobro-exito-title">
+      <span *ngIf="tipoMensaje === 'cobro'">Pago Registrado<br>con éxito</span>
+      <span *ngIf="tipoMensaje === 'donacion'">Donación Registrada<br>con éxito</span>
+      <span *ngIf="tipoMensaje === 'codigo'">Código recarga<br>generado con éxito</span>
+    </h2>
+
+    <div class="cobro-exito-content">
+      <ng-container *ngIf="tipoMensaje === 'cobro'">
+        <p class="cobro-exito-msg">
+          <strong>La entidad o entidades que emitieron tu participación</strong> se encargarán de realizar el pago. Normalmente lo recibirás en tu cuenta en un <strong>plazo de 2 a 3 días hábiles.</strong>
+        </p>
+        <p class="cobro-exito-note">
+          Ten en cuenta que, en algunos casos, puede haber <strong>pequeñas demoras</strong> por festivos o tiempos de procesamiento bancario.
+        </p>
+      </ng-container>
+
+      <ng-container *ngIf="tipoMensaje === 'donacion'">
+        <p class="cobro-exito-msg">
+          Tu <strong>donación</strong> ha sido <strong>registrada correctamente</strong> y enviada a la <strong>entidad emisora</strong> de las participaciones.
+        </p>
+        <p class="cobro-exito-note">¡Gracias por tu <strong>gesto solidario</strong>!</p>
+      </ng-container>
+
+      <div *ngIf="tipoMensaje === 'codigo'" class="codigo-section">
+        <ng-container *ngIf="resultadoDonacion?.codigo_pendiente; else codigoGeneradoTpl">
+          <p class="cobro-exito-label">Tu solicitud de código está en trámite</p>
+          <p class="codigo-info">
+            Estamos asignando tu solicitud a una Administración de Loterías para emitir tu código de recarga. En cuanto se genere lo recibirás por <strong>email</strong> y podrás verlo en tu <strong>Historial</strong>.
+          </p>
+        </ng-container>
+        <ng-template #codigoGeneradoTpl>
+          <p class="cobro-exito-label">Tu código de recarga es:</p>
+          <div class="codigo-display">{{ codigoRecarga }}</div>
+          <p class="codigo-info">
+            Podrás canjearlo en la web de la Administración<ng-container *ngIf="resultadoDonacion?.administracion_nombre"> <strong>{{ resultadoDonacion.administracion_nombre }}</strong></ng-container><ng-container *ngIf="resultadoDonacion?.administracion_web">:<br><a [href]="resultadoDonacion.administracion_web" target="_blank" rel="noopener" class="codigo-web-link">{{ resultadoDonacion.administracion_web }}</a></ng-container>.
+          </p>
+          <p class="codigo-info">
+            También puedes <strong>consultar el código</strong> en la sección <strong>"Movimientos"</strong> de la app. Además, te lo hemos <strong>enviado por email</strong> para que lo tengas siempre a mano.
+          </p>
+        </ng-template>
+      </div>
+    </div>
+
+    <button type="button" class="cobro-exito-aceptar-pill" (click)="cerrarMensajeExito()">
+      Aceptar
+    </button>
+  </div>
+</div>
 
 <!-- Modal L6: confirmación irreversible de cobro -->
 <div class="modal-overlay bottom-sheet" *ngIf="mostrarModalConfirmacionCobro" (click)="cerrarModalConfirmacionCobro()">
@@ -395,7 +468,7 @@
       <button type="button" class="link-legal-inline" (click)="abrirDocumentoCobro()">
         {{ legalConfig?.prize_collection?.legal_link_label || 'Ver condiciones de cobro' }}
       </button>
-      <ion-button expand="block" class="legal-confirm-btn" [class.confirm-step-two]="cobroConfirmPaso === 1" (click)="solicitarConfirmacionCobro()">
+      <ion-button expand="block" [class.confirm-step-two]="cobroConfirmPaso === 1" (click)="solicitarConfirmacionCobro()">
         {{ cobroConfirmLabel }}
       </ion-button>
     </div>
@@ -420,26 +493,20 @@
       <p *ngIf="importeCodigo > 0"><strong>Código recarga:</strong> €{{ importeCodigo | number:'1.2-2' }}</p>
 
       <div *ngIf="importeDonacion > 0" class="certificado-block">
-        <p class="certificado-question">{{ legalConfig?.prize_donation?.fiscal_certificate_question }}</p>
-        <ion-item lines="none" class="certificado-check-item">
+        <p>{{ legalConfig?.prize_donation?.fiscal_certificate_question }}</p>
+        <ion-item lines="none">
           <ion-checkbox slot="start" [(ngModel)]="certificadoFiscal"></ion-checkbox>
           <ion-label>Deseo recibir certificado fiscal</ion-label>
         </ion-item>
         <div *ngIf="certificadoFiscal" class="datos-fiscales">
           <p class="small">{{ avisoRgpdDonacion }}</p>
-          <ion-item class="modal-input-item" lines="none">
-            <ion-input [(ngModel)]="datosPersonales.nombre" placeholder="Nombre"></ion-input>
-          </ion-item>
-          <ion-item class="modal-input-item" lines="none">
-            <ion-input [(ngModel)]="datosPersonales.apellidos" placeholder="Apellidos"></ion-input>
-          </ion-item>
-          <ion-item class="modal-input-item" lines="none">
-            <ion-input [(ngModel)]="datosPersonales.nif" placeholder="NIF/NIE"></ion-input>
-          </ion-item>
+          <ion-input [(ngModel)]="datosPersonales.nombre" placeholder="Nombre"></ion-input>
+          <ion-input [(ngModel)]="datosPersonales.apellidos" placeholder="Apellidos"></ion-input>
+          <ion-input [(ngModel)]="datosPersonales.nif" placeholder="NIF/NIE"></ion-input>
         </div>
       </div>
 
-      <ion-button expand="block" class="legal-confirm-btn" [class.confirm-step-two]="donacionConfirmPaso === 1" (click)="solicitarConfirmacionDonacion()">
+      <ion-button expand="block" [class.confirm-step-two]="donacionConfirmPaso === 1" (click)="solicitarConfirmacionDonacion()">
         {{ importeDonacion > 0 ? donacionConfirmLabel : (legalConfig?.prize_collection?.confirm_label || 'Confirmar') }}
       </ion-button>
     </div>

@@ -1,45 +1,15 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-button
-        class="header-back-btn"
-        *ngIf="step === 'sorteos'"
-        fill="clear"
-        routerLink="/tabs/gestor-tab2"
-        (click)="clearPersistedAsignacionContext()">
-        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
-      </ion-button>
-      <ion-button class="header-back-btn" *ngIf="step === 'participaciones'" fill="clear" (click)="backToSorteos()">
-        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
-      </ion-button>
-      <ion-button class="header-back-btn" *ngIf="step === 'resumen'" fill="clear" (click)="step = 'participaciones'">
-        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
-      </ion-button>
-      <ion-button class="header-back-btn" *ngIf="signatureStepEnabled && step === 'firma'" fill="clear" (click)="step = 'resumen'">
-        <ion-icon name="arrow-back" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-title></ion-title>
-    <div class="header-content">
-      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-      <div class="entity-logo-header" *ngIf="selectedEntity?.image && step !== 'sorteos'">
-        <img [src]="getImageUrl(selectedEntity.image)" [alt]="selectedEntity.name">
-      </div>
-    </div>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-  </ion-toolbar>
-</ion-header>
+<app-sheet-header
+  [showBack]="step === 'sorteos' || step === 'participaciones' || step === 'resumen' || (signatureStepEnabled && step === 'firma')"
+  [customBack]="true"
+  (backClick)="step === 'sorteos' ? clearPersistedAsignacionContext() : (step === 'participaciones' ? backToSorteos() : (step === 'resumen' ? (step = 'participaciones') : (step = 'resumen')))">
+</app-sheet-header>
 
-<ion-content [fullscreen]="true" class="gestor-asignacion-content">
+<ion-content class="gestor-asignacion-content app-sheet-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
-  <div class="asignacion-container">
+  <div class="asignacion-container app-sheet-container">
+    <div class="app-sheet-panel">
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
       <ion-button
         *ngIf="authService.canCliente()"
@@ -398,6 +368,7 @@
           </ion-button>
         </div>
       </div>
+    </div>
     </div>
   </div>
 </ion-content>

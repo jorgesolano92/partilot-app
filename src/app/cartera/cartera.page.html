@@ -1,23 +1,11 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title></ion-title>
-    <div class="header-content">
-      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-    </div>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-  </ion-toolbar>
-</ion-header>
+<app-sheet-header [showBack]="true" [defaultBackHref]="authService.getHomeTabHref()"></app-sheet-header>
 
-<ion-content [fullscreen]="true" class="cartera-content">
+<ion-content class="cartera-content app-sheet-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
-  <div class="cartera-container">
+  <div class="cartera-container app-sheet-container">
+    <div class="app-sheet-panel" (scroll)="onPanelScroll($event)">
     
     <!-- Selector de rol (Usuario/Vendedor/Gestor) - solo opciones permitidas -->
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
@@ -54,55 +42,46 @@
     </div>
 
     <!-- Título y subtítulo -->
-    <div class="header-section">
-      <h1 class="page-title">
-        <ion-icon name="wallet-outline" class="title-icon"></ion-icon>
-        Mi Cartera
-      </h1>
-      <p class="page-subtitle">Gestiona tus participaciones</p>
+    <div class="cartera-top-row">
+      <div class="header-section">
+        <h1 class="page-title">
+          <span class="material-symbols-rounded title-icon" aria-hidden="true">account_balance_wallet</span>
+          <span>Mi Cartera</span>
+        </h1>
+        <p class="page-subtitle">Gestiona tus participaciones</p>
+      </div>
     </div>
 
-    <app-participation-list-filters
-      *ngIf="rolActual === 'usuario'"
-      [query]="listQuery"
-      [showIncludeExpired]="true"
-      [meta]="listMeta"
-      [loading]="loading"
-      (filtersApply)="onListFiltersApply()"
-      (pageChange)="onListPageChange($event)">
-    </app-participation-list-filters>
-
-    <!-- Botones de acción -->
+    <!-- Dos botones de acción principales -->
     <div class="actions-section">
-      <ion-button 
-        class="action-button digitalizar-button" 
-        fill="outline"
+      <button
+        type="button"
+        class="action-pill-btn"
         (click)="agregarParticipacion()">
-        <ion-icon name="qr-code-outline" slot="start"></ion-icon>
-        <span class="action-label">Digitalizar</span>
-      </ion-button>
-      <ion-button 
-        class="action-button gestionar-button" 
-        fill="outline"
+        <span class="material-symbols-rounded action-icon" aria-hidden="true">qr_code_2</span>
+        <span class="action-label">Digitalizar /<br>Vincular</span>
+      </button>
+      <button
+        type="button"
+        class="action-pill-btn"
         (click)="irACobrarGestionar()">
-        <ion-icon name="cash-outline" slot="start"></ion-icon>
-        <span class="action-label">Cobrar</span>
-      </ion-button>
-      <ion-button
-        class="action-button codigo-button"
-        fill="outline"
-        (click)="abrirModalCodigoVinculacion()">
-        <ion-icon name="key-outline" slot="start"></ion-icon>
-        <span class="action-label">Vincular con código</span>
-      </ion-button>
+        <span class="material-symbols-rounded action-icon" aria-hidden="true">confirmation_number</span>
+        <span class="action-label">Cobrar/<br>Gestionar</span>
+      </button>
+    </div>
+
+    <!-- Aviso de error de red (con o sin copia en caché) -->
+    <div class="network-banner" *ngIf="errorCarga && !loading && (participacionesCartera.length > 0 || participacionesAlmacen.length > 0)">
+      <span class="material-symbols-rounded" aria-hidden="true">cloud_off</span>
+      <span class="network-banner-text">{{ errorCarga }}</span>
+      <button type="button" class="network-retry-btn" (click)="loadParticipaciones()">Reintentar</button>
     </div>
 
     <!-- Lista de participaciones (cartera digital) -->
     <ion-spinner *ngIf="loading" name="crescent" class="loading-spinner"></ion-spinner>
     <div class="participaciones-list" *ngIf="!loading">
-      <h3 class="section-heading" *ngIf="participacionesCartera.length">Mi cartera</h3>
       <div 
-        class="participacion-card" 
+        class="participacion-card"
         *ngFor="let participacion of participacionesCartera">
         
         <div class="participacion-item" [class.regalada]="esAtenuada(participacion)" (click)="toggleDetalle(participacion)">
@@ -116,136 +95,99 @@
               <ion-icon name="ticket-outline"></ion-icon>
             </div>
           </div>
-          <div class="participacion-info">
-            <div class="participacion-header">
+          <div class="participacion-body">
+            <div class="card-row-top">
               <span class="entidad">{{ participacion.entidad || 'Entidad' }}</span>
-              <div class="numero-reservado-row">
-                <span class="numero-reservado">{{ participacion.numeroReservado || participacion.numero || participacion.id }}</span>
-                <span class="status-badge digital-badge" *ngIf="participacion.is_digital">Digital</span>
-              </div>
-            </div>
-          </div>
-          <div class="participacion-right">
-            <div class="participacion-meta">
-              <div class="participacion-top-right">
-                <span class="numero-participacion" *ngIf="participacion.numeroParticipacion">{{ participacion.numeroParticipacion }}</span>
-                <span class="sorteo" *ngIf="participacion.sorteo">Sorteo: {{ participacion.sorteo }}</span>
+              <div class="card-top-badges">
                 <span class="fecha">
-                  <ion-icon name="calendar-outline"></ion-icon>
+                  <span class="material-symbols-rounded fecha-icon" aria-hidden="true">calendar_today</span>
                   {{ participacion.fechaSorteo || '—' }}
                 </span>
-              </div>
-              <span class="importe premio" *ngIf="participacion.estado !== 'regalada' && participacion.premio != null && participacion.premio > 0">€{{ (participacion.premio ?? 0) | number:'1.2-2' }}</span>
-              <div class="status-badge-row">
-                <span 
-                  class="status-badge pagada"
-                  *ngIf="participacion.estado === 'cobrada'">Pagada</span>
-                <span 
-                  class="status-badge donada"
-                  *ngIf="participacion.estado === 'donada'">Donada</span>
-                <span 
-                  class="status-badge caducada"
-                  *ngIf="participacion.estado === 'caducada'">Caducada</span>
-                <span 
-                  class="status-badge regalada"
-                  *ngIf="participacion.estado === 'regalada'">Regalada</span>
-                <span 
-                  class="status-badge pendiente-regalo"
-                  *ngIf="participacion.estado === 'pendiente_regalo'">Regalo pendiente</span>
-                <span
-                  class="status-badge premio-bloqueado"
-                  *ngIf="participacion.payment_blocked && participacion.premio > 0 && participacion.estado !== 'cobrada' && participacion.estado !== 'donada'">Premio bloqueado</span>
-                <span
-                  class="status-badge premio-disponible"
-                  *ngIf="participacion.cobrable && participacion.premio > 0">Cobro disponible</span>
+                <span class="status-badge pagada" *ngIf="participacion.estado === 'cobrada'">Cobrada</span>
+                <span class="status-badge donada" *ngIf="participacion.estado === 'donada'">Donada</span>
+                <span class="status-badge caducada" *ngIf="participacion.estado === 'caducada'">Caducada</span>
+                <span class="status-badge regalada" *ngIf="participacion.estado === 'regalada'">Regalada</span>
+                <span class="status-badge pendiente-regalo" *ngIf="participacion.estado === 'pendiente_regalo'">Pendiente</span>
+                <button
+                  type="button"
+                  class="status-badge is-clickable"
+                  [class.premio-en-gestion]="participacion.block_reason === 'funds_pending'"
+                  [class.premio-bloqueado]="participacion.block_reason !== 'funds_pending'"
+                  *ngIf="participacion.payment_blocked && participacion.premio > 0 && participacion.estado !== 'cobrada' && participacion.estado !== 'donada'"
+                  (click)="mostrarInfoEstadoCobro(participacion, $event)">{{ participacion.block_reason === 'funds_pending' ? 'En gestión' : 'Bloqueado' }}</button>
               </div>
             </div>
-            <ion-icon 
-              [name]="estaExpandida(participacion) ? 'chevron-down-outline' : 'chevron-forward-outline'" 
-              class="chevron-icon"></ion-icon>
+
+            <div class="card-row-bottom">
+              <span class="numero-reservado">{{ participacion.numeroReservado || participacion.numero || participacion.id }}</span>
+              <div class="card-bottom-right">
+                <span
+                  class="importe premio"
+                  [class.is-cobrada]="participacion.estado === 'cobrada' || participacion.estado === 'donada'"
+                  [class.is-caducada]="participacion.estado === 'caducada'"
+                  *ngIf="participacion.estado !== 'regalada' && participacion.premio != null && participacion.premio > 0">
+                  {{ (participacion.premio ?? 0) | number:'1.2-2' }}€
+                </span>
+                <span class="chevron-circle" aria-hidden="true">
+                  <ion-icon [name]="estaExpandida(participacion) ? 'chevron-down-outline' : 'chevron-forward-outline'"></ion-icon>
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
         <!-- Detalle desplegable -->
         <div class="participacion-detalle" *ngIf="estaExpandida(participacion)">
-          <div class="detalle-box">
-            <div class="detalle-row">
-              <span class="detalle-label">Sorteo:</span>
-              <span class="detalle-value">{{ participacion.sorteo || '—' }}</span>
-            </div>
-            <div class="detalle-row">
-              <span class="detalle-label">Fecha Sorteo:</span>
-              <span class="detalle-value">{{ participacion.fechaSorteo || '—' }}</span>
-            </div>
-            <div class="detalle-row">
-              <span class="detalle-label">Importe Jugado:</span>
-              <span class="detalle-value">€{{ (participacion.importeJugado ?? 0) | number:'1.2-2' }}</span>
-            </div>
-            <div class="detalle-row">
-              <span class="detalle-label">Donativo:</span>
-              <span class="detalle-value">€{{ (participacion.donativo ?? 0) | number:'1.2-2' }}</span>
-            </div>
-            <div class="detalle-row">
-              <span class="detalle-label">Importe total:</span>
-              <span class="detalle-value">€{{ (participacion.importeTotal ?? 0) | number:'1.2-2' }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="participacion.premio != null && participacion.premio > 0">
-              <span class="detalle-label">Premio:</span>
-              <span class="detalle-value premio-con-info">
-                €{{ participacion.premio | number:'1.2-2' }}
-                <button
-                  type="button"
-                  class="premio-info-btn"
-                  *ngIf="tieneDesglosePremio(participacion)"
-                  (click)="mostrarDesglosePremio(participacion, $event)"
-                  aria-label="Ver desglose de premios por número">
-                  <ion-icon name="information-circle-outline"></ion-icon>
-                </button>
-              </span>
-            </div>
-            <div class="premio-desglose" *ngIf="desgloseVisibleId === participacion.id && tieneDesglosePremio(participacion)">
-              <div class="premio-desglose-row" *ngFor="let linea of participacion.premio_desglose">
-                <span class="premio-desglose-num">{{ linea.number }}</span>
-                <span class="premio-desglose-amount" [class.sin-premio]="!(linea.amount > 0)">
-                  €{{ (linea.amount ?? 0) | number:'1.2-2' }}
-                </span>
+          <div class="detalle-divider"></div>
+          <div class="detalle-entidad">
+            Entidad: <strong>{{ participacion.entidad || '—' }}</strong>
+          </div>
+          <div class="detalle-box" [class.is-physical]="participacion.is_digital === false" [class.is-regalada]="participacion.estado === 'regalada'">
+            <div class="detalle-box-main">
+              <div class="detalle-lines">
+                <div class="detalle-line">
+                  <span class="detalle-label">Número/s Jugado/s:</span>
+                  <strong class="detalle-value">{{ participacion.numeroReservado || participacion.numero || '—' }}</strong>
+                </div>
+                <div class="detalle-line">
+                  <span class="detalle-label">Importe Jugado:</span>
+                  <strong class="detalle-value">{{ (participacion.importeJugado ?? 0) | number:'1.2-2' }}€</strong>
+                </div>
+                <div class="detalle-line">
+                  <span class="detalle-label">Donativo:</span>
+                  <strong class="detalle-value">{{ (participacion.donativo ?? 0) | number:'1.2-2' }}€</strong>
+                </div>
+                <div class="detalle-line">
+                  <span class="detalle-label">Importe total:</span>
+                  <strong class="detalle-value">{{ (participacion.importeTotal ?? 0) | number:'1.2-2' }}€</strong>
+                </div>
               </div>
+              <button
+                type="button"
+                class="detalle-gift-btn"
+                *ngIf="puedeRegalar(participacion)"
+                (click)="abrirModalRegalo(participacion, $event)">
+                <span class="gift-icon-box">
+                  <span class="material-symbols-rounded" aria-hidden="true">send</span>
+                </span>
+                <span class="gift-label">Regalar</span>
+              </button>
             </div>
-            <div class="detalle-row" *ngIf="participacion.payment_blocked && participacion.user_message">
-              <span class="detalle-label">Estado cobro:</span>
-              <span class="detalle-value detalle-message">{{ participacion.user_message }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="participacion.cobrable && participacion.user_message">
-              <span class="detalle-label">Cobro:</span>
-              <span class="detalle-value detalle-message">{{ participacion.user_message }}</span>
-            </div>
+            <p class="detalle-enviado-italic" *ngIf="participacion.estado === 'regalada' && participacion.gifted_to_email">
+              Enviado a: {{ participacion.gifted_to_email }}
+            </p>
+          </div>
+          <p class="detalle-ref-italic" *ngIf="participacion.is_digital === false && participacion.estado !== 'regalada'">
+            Nº: {{ participacion.numeroParticipacion || '—' }} - Nº Referencia: {{ participacion.numeroReferencia || '—' }}
+          </p>
+          <div class="detalle-digital-tag" *ngIf="participacion.is_digital && participacion.estado !== 'regalada'">
+            <span class="digital-pill">Participación digital</span>
+          </div>
+
+          <div class="detalle-extra" *ngIf="muestraCobroPresencial(participacion) || participacion.received_from_name || participacion.received_from_email || participacion.gift_message || puedeAceptarRegalo(participacion) || puedeCancelarRegalo(participacion)">
             <div class="detalle-row" *ngIf="muestraCobroPresencial(participacion)">
               <span class="detalle-label">Cobro presencial:</span>
               <span class="detalle-value detalle-message">{{ participacion.presencial_contact.formatted }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="participacion.storage_message">
-              <span class="detalle-label">Almacén:</span>
-              <span class="detalle-value detalle-message">{{ participacion.storage_message }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="participacion.presencial_orientative_prize && participacion.is_storage">
-              <span class="detalle-label">Importe orientativo presencial:</span>
-              <span class="detalle-value">€{{ participacion.presencial_orientative_prize | number:'1.2-2' }}</span>
-            </div>
-            <div class="detalle-row">
-              <span class="detalle-label">Nº:</span>
-              <span class="detalle-value">{{ participacion.numeroParticipacion || '—' }}</span>
-            </div>
-            <div class="detalle-row">
-              <span class="detalle-label">Nº Referencia:</span>
-              <span class="detalle-value">{{ participacion.numeroReferencia || '—' }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="participacion.estado === 'regalada' && participacion.gifted_to_email">
-              <span class="detalle-label">Enviado a:</span>
-              <span class="detalle-value">{{ participacion.gifted_to_email }}</span>
-            </div>
-            <div class="detalle-row" *ngIf="participacion.gifted_at">
-              <span class="detalle-label">Fecha regalo:</span>
-              <span class="detalle-value">{{ formatGiftDate(participacion.gifted_at) }}</span>
             </div>
             <div class="detalle-row" *ngIf="participacion.received_from_name || participacion.received_from_email">
               <span class="detalle-label">Regalada por:</span>
@@ -270,14 +212,6 @@
                 Cancelar regalo
               </ion-button>
             </div>
-            <ion-button
-              *ngIf="puedeRegalar(participacion)"
-              class="regalar-button"
-              expand="block"
-              (click)="abrirModalRegalo(participacion, $event)">
-              <ion-icon name="gift-outline" slot="start"></ion-icon>
-              Regalar
-            </ion-button>
           </div>
         </div>
       </div>
@@ -354,50 +288,85 @@
         </div>
       </div>
 
-      <div class="empty-state" *ngIf="participacionesCartera.length === 0 && participacionesAlmacen.length === 0">
-        <ion-icon name="wallet-outline"></ion-icon>
-        <p>No tienes participaciones aún</p>
-        <ion-button fill="outline" (click)="agregarParticipacion()">
-          Digitalizar primera participación
-        </ion-button>
+      <div class="load-more-wrap" *ngIf="hasMorePages">
+        <button
+          type="button"
+          class="btn-load-more"
+          [disabled]="loadingMore"
+          (click)="cargarMasParticipaciones()">
+          <ion-spinner *ngIf="loadingMore" name="crescent"></ion-spinner>
+          <span *ngIf="!loadingMore">Cargar más ({{ participaciones.length }} de {{ listMeta?.total }})</span>
+        </button>
+      </div>
+
+      <div class="empty-state" *ngIf="errorCarga && participacionesCartera.length === 0 && participacionesAlmacen.length === 0">
+        <span class="material-symbols-rounded empty-icon" aria-hidden="true">cloud_off</span>
+        <p class="empty-title">Error de conexión</p>
+        <p class="empty-subtitle">{{ errorCarga }}</p>
+        <button type="button" class="btn-retry-empty" (click)="loadParticipaciones()">Reintentar</button>
+      </div>
+
+      <div class="empty-state" *ngIf="!errorCarga && participacionesCartera.length === 0 && participacionesAlmacen.length === 0">
+        <span class="material-symbols-rounded empty-icon" aria-hidden="true">account_balance_wallet</span>
+        <p class="empty-title">No tienes participaciones aún</p>
+        <p class="empty-subtitle">Digitaliza o vincula tu primera participación desde las opciones superiores.</p>
       </div>
     </div>
+  </div>
   </div>
 </ion-content>
 
 <!-- Modal Regalo (bottom sheet): email destinatario - por encima del menú de tabs -->
 <div class="modal-overlay bottom-sheet" *ngIf="participacionParaRegalar" (click)="cerrarModalRegalo()">
   <div class="modal-container modal-regalo bottom-sheet-content" (click)="$event.stopPropagation()">
+    <div class="sheet-grab-handle" aria-hidden="true"></div>
     <div class="modal-regalo-header">
-      <h2 class="modal-regalo-title">Email Destinatario</h2>
-      <ion-button fill="clear" class="close-button" (click)="cerrarModalRegalo()">
-        <ion-icon name="close"></ion-icon>
-      </ion-button>
+      <div class="modal-regalo-heading">
+        <div class="modal-regalo-title-row">
+          <span class="material-symbols-rounded modal-regalo-title-icon" aria-hidden="true">send</span>
+          <h2 class="modal-regalo-title">Email Destinatario</h2>
+        </div>
+        <p class="modal-regalo-texto">Dinos a quien quieres regalar la participación</p>
+      </div>
+      <button type="button" class="close-circle-btn" (click)="cerrarModalRegalo()" aria-label="Cerrar">
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
     </div>
-    <p class="modal-regalo-texto">Dinos a quién quieres regalar la participación.</p>
-    <p class="modal-regalo-aviso">Introduce <strong>el email del destinatario</strong> para enviarle esta participación. Por favor, <strong>asegúrate de que el correo es correcto</strong>, ya que una vez enviada, la acción no podrá deshacerse.</p>
-    <ion-item lines="full" class="ion-no-padding modal-regalo-input">
-      <ion-icon name="mail-outline" slot="start"></ion-icon>
-      <ion-input 
-        type="email" 
-        [(ngModel)]="emailDestinatario" 
+
+    <div class="modal-regalo-aviso-box">
+      <p class="modal-regalo-aviso">
+        Introduce <strong>el email del destinatario</strong> para enviarle esta participación. Por favor, <strong>asegúrate de que el correo es correcto</strong>, ya que una vez enviada, <strong>la acción no podrá deshacerse</strong>.
+      </p>
+    </div>
+
+    <div class="modal-regalo-input-pill" [class.is-invalid]="emailDestinatario.trim().length > 0 && !isEmailRegaloValido()">
+      <span class="material-symbols-rounded input-pill-icon" aria-hidden="true">mail</span>
+      <input
+        type="email"
+        class="input-pill-field"
+        [(ngModel)]="emailDestinatario"
         placeholder="Email"
-        (keyup.enter)="enviarRegalo()"></ion-input>
-    </ion-item>
-    <ion-item lines="none" class="ion-no-padding modal-regalo-textarea">
-      <ion-textarea
+        (keyup.enter)="enviarRegalo()" />
+    </div>
+    <p class="modal-regalo-email-error" *ngIf="emailDestinatario.trim().length > 0 && !isEmailRegaloValido()">
+      Introduce un email válido (ej. nombre&#64;dominio.com)
+    </p>
+
+    <div class="modal-regalo-textarea-box">
+      <textarea
+        class="textarea-box-field"
         [(ngModel)]="mensajeRegalo"
-        rows="3"
-        placeholder="Mensaje opcional para el destinatario"></ion-textarea>
-    </ion-item>
-    <ion-button 
-      class="regalar-button-modal" 
-      expand="block" 
+        rows="2"
+        placeholder="Mensaje opcional para el destinatario"></textarea>
+    </div>
+
+    <button
+      type="button"
+      class="regalar-button-modal-pill"
       (click)="enviarRegalo()"
-      [disabled]="!emailDestinatario.trim()">
-      <ion-icon name="gift-outline" slot="start"></ion-icon>
+      [disabled]="!isEmailRegaloValido()">
       Regalar
-    </ion-button>
+    </button>
   </div>
 </div>
 
@@ -436,8 +405,45 @@
 <div class="modal-overlay modal-exito-overlay" *ngIf="mostrarModalExito" (click)="cerrarModalExito()">
   <div class="modal-container modal-exito-regalo" (click)="$event.stopPropagation()">
     <h2 class="modal-exito-title">Participación enviada con éxito</h2>
-    <p class="modal-exito-mensaje">{{ mensajeExitoRegalo }}</p>
+    <p class="modal-exito-mensaje">
+      La participación perteneciente a <strong>{{ entidadRegaloExito || 'la entidad' }}</strong> ha sido enviada correctamente a <strong>{{ emailRegaladoA }}</strong>.
+    </p>
     <p class="modal-exito-sub">El destinatario recibirá un email con todos los detalles del regalo.</p>
-    <ion-button expand="block" class="aceptar-button" (click)="cerrarModalExito()">Aceptar</ion-button>
+    <button type="button" class="aceptar-button-pill" (click)="cerrarModalExito()">Aceptar</button>
+  </div>
+</div>
+
+<!-- Modal informativo Premio en gestión / Cobro restringido -->
+<div class="gestion-modal-overlay" *ngIf="premioEnGestionModal" (click)="cerrarModalEnGestion()">
+  <div class="gestion-modal-card" (click)="$event.stopPropagation()">
+    <div class="gestion-modal-icon" [class.is-blocked]="premioEnGestionModal.esBloqueo">
+      <span class="material-symbols-rounded" aria-hidden="true">
+        {{ premioEnGestionModal.esBloqueo ? 'lock' : 'celebration' }}
+      </span>
+    </div>
+
+    <h3 class="gestion-modal-title">
+      {{ premioEnGestionModal.esBloqueo ? 'Cobro no disponible' : '¡Premio en gestión!' }}
+    </h3>
+
+    <ng-container *ngIf="!premioEnGestionModal.esBloqueo; else bloqueoTpl">
+      <div class="gestion-premio-pill">{{ premioEnGestionModal.premio }} €</div>
+      <p class="gestion-modal-text">
+        <strong>¡Enhorabuena!</strong> Tu participación de <strong>{{ premioEnGestionModal.entidad }}</strong> ha resultado premiada.
+      </p>
+      <p class="gestion-modal-subtext">
+        Estamos en contacto con la entidad para <strong>organizar el cobro</strong>. En cuanto esté habilitado, te avisaremos para que puedas <strong>cobrar o donar tu premio</strong> desde aquí.
+      </p>
+    </ng-container>
+
+    <ng-template #bloqueoTpl>
+      <p class="gestion-modal-text">
+        {{ premioEnGestionModal.mensaje || 'El cobro de esta participación se encuentra temporalmente restringido.' }}
+      </p>
+    </ng-template>
+
+    <button type="button" class="gestion-modal-btn" (click)="cerrarModalEnGestion()">
+      Entendido
+    </button>
   </div>
 </div>

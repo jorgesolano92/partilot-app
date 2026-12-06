@@ -1,23 +1,11 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title></ion-title>
-    <div class="header-content">
-      <img src="/assets/logo_menu.svg" alt="PARTILOT" class="logo-image">
-    </div>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" routerLink="/tabs/notificaciones">
-        <ion-icon name="notifications-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-menu-button menu="main-menu" slot="end"></ion-menu-button>
-  </ion-toolbar>
-</ion-header>
+<app-sheet-header [showBack]="true" [defaultBackHref]="authService.getHomeTabHref()"></app-sheet-header>
 
-<ion-content [fullscreen]="true" class="historial-content">
+<ion-content class="historial-content app-sheet-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
-  <div class="historial-container">
+  <div class="historial-container app-sheet-container">
+    <div class="app-sheet-panel" (scroll)="onPanelScroll($event)">
     
     <!-- Selector de rol (Usuario/Vendedor/Gestor) - solo opciones permitidas -->
     <div class="rol-selector" *ngIf="authService.showRoleSelector()">
@@ -55,22 +43,44 @@
 
     <!-- Título y subtítulo -->
     <div class="header-section">
-      <h1 class="page-title">
-        <ion-icon name="time-outline" class="title-icon"></ion-icon>
-        Historial
-      </h1>
-      <p class="page-subtitle" *ngIf="rolActual === 'usuario'">Participaciones recibidas y movimientos de tu cartera</p>
-      <p class="page-subtitle" *ngIf="rolActual !== 'usuario'">Aquí puedes ver el historial</p>
+      <div class="header-top-row">
+        <h1 class="page-title">
+          <span class="material-symbols-rounded title-icon" aria-hidden="true">list_alt</span>
+          Historial
+        </h1>
+        <button
+          *ngIf="(rolActual === 'usuario' || rolActual === 'vendedor') && tiposDisponiblesFiltro.length > 0"
+          type="button"
+          class="header-filter-toggle"
+          [class.has-active]="filtrosAbiertos || tipoFiltroActivo !== 'todos'"
+          (click)="toggleFiltros()"
+          [attr.aria-expanded]="filtrosAbiertos">
+          <ion-icon name="funnel-outline" class="filter-icon"></ion-icon>
+          <span>Filtros</span>
+          <ion-icon [name]="filtrosAbiertos ? 'chevron-up-outline' : 'chevron-down-outline'" class="chevron-icon"></ion-icon>
+        </button>
+      </div>
+      <p class="page-subtitle">Aquí puedes ver el historial</p>
     </div>
 
-    <app-participation-list-filters
-      *ngIf="rolActual === 'usuario' || rolActual === 'vendedor'"
-      [query]="listQuery"
-      [meta]="listMeta"
-      [loading]="loadingHistorial"
-      (filtersApply)="onListFiltersApply()"
-      (pageChange)="onListPageChange($event)">
-    </app-participation-list-filters>
+    <!-- Filtro rápido por tipo de movimiento disponible -->
+    <div class="type-filter-panel" *ngIf="filtrosAbiertos && tiposDisponiblesFiltro.length > 0">
+      <button
+        type="button"
+        class="type-filter-chip"
+        [class.is-active]="tipoFiltroActivo === 'todos'"
+        (click)="seleccionarTipoFiltro('todos')">
+        Todos
+      </button>
+      <button
+        type="button"
+        *ngFor="let opt of tiposDisponiblesFiltro"
+        class="type-filter-chip"
+        [class.is-active]="tipoFiltroActivo === opt.tipo"
+        (click)="seleccionarTipoFiltro(opt.tipo)">
+        {{ opt.label }}
+      </button>
+    </div>
 
     <!-- Cargando historial desde API -->
     <div *ngIf="loadingHistorial" class="loading-state">
@@ -78,43 +88,58 @@
       <p>Cargando historial...</p>
     </div>
 
-    <!-- Error al cargar (solo si hay mensaje y no hay datos de respaldo) -->
+    <!-- Error al cargar (sin datos de respaldo) -->
     <div *ngIf="errorHistorial && historial.length === 0" class="error-state">
       <ion-icon name="cloud-offline-outline"></ion-icon>
       <p>{{ errorHistorial }}</p>
+    </div>
+
+    <!-- Aviso si hay error de red pero existen datos reales previos en caché -->
+    <div *ngIf="errorHistorial && historial.length > 0 && !loadingHistorial" class="error-state" style="padding: 12px 16px; margin-bottom: 12px;">
+      <p style="margin: 0; font-size: 13px;">{{ errorHistorial }} Mostrando tu última copia guardada.</p>
     </div>
 
     <!-- Lista de historial (mismo diseño para Usuario y Vendedor): digitalizaciones, regalos, cobros / ventas -->
     <div *ngIf="historialParaLista.length > 0 && !loadingHistorial" class="vendedor-historial-list">
       <div 
         *ngFor="let item of historialParaLista; let i = index"
-        class="vendedor-historial-item-wrapper">
-        <div class="vendedor-historial-item">
+        class="vendedor-historial-item-wrapper"
+        [class.is-usuario-card]="rolActual === 'usuario'"
+        [class.is-expanded]="estaExpandido(item)">
+        <div class="vendedor-historial-item" [class.is-usuario-header]="rolActual === 'usuario'" (click)="toggleDetalleVenta(item, $event)">
           <div class="vendedor-historial-item-body">
-            <div class="vendedor-item-icon" [style.background-color]="getColorTipo(item.tipo) + 'E6'">
+            <div
+              class="vendedor-item-icon"
+              [style.background-color]="rolActual === 'usuario' ? '#212529' : getColorTipo(item.tipo) + 'E6'">
               <ion-icon 
                 [name]="getIconoTipo(item.tipo)"
                 class="vendedor-icon"
-                [style.color]="rolActual === 'vendedor' ? 'white' : getColorTipo(item.tipo)">
+                style="color: white;">
               </ion-icon>
             </div>
             <div class="vendedor-item-main">
               <div class="vendedor-item-title-row">
                 <div class="vendedor-item-title">{{ getTituloTipo(item.tipo, item) }}</div>
                 <div class="vendedor-item-right">
-                  <div class="vendedor-item-date">
-                    <ion-icon name="calendar-outline" class="vendedor-cal-icon"></ion-icon>
-                    <span>{{ formatearFechayHora(item.fecha) }}</span>
+                  <div class="vendedor-item-date-col">
+                    <div class="vendedor-item-date">
+                      <ion-icon name="calendar-outline" class="vendedor-cal-icon"></ion-icon>
+                      <span>{{ rolActual === 'usuario' ? formatearFechaCorta(item.fecha) : formatearFechayHora(item.fecha) }}</span>
+                    </div>
+                    <div *ngIf="rolActual === 'usuario' && getImporteCabeceraUsuario(item) !== null" class="usuario-item-amount">
+                      {{ getImporteCabeceraUsuario(item) | number:'1.2-2' }}€
+                    </div>
                   </div>
                   <div 
-                    class="vendedor-item-arrow" 
+                    class="vendedor-item-arrow"
+                    [class.is-usuario-arrow]="rolActual === 'usuario'"
                     [class.expanded]="estaExpandido(item)"
                     (click)="toggleDetalleVenta(item, $event)">
                     <ion-icon [name]="estaExpandido(item) ? 'chevron-down-outline' : 'chevron-forward-outline'"></ion-icon>
                   </div>
                 </div>
               </div>
-              <div class="vendedor-item-subtitle vendedor-item-subtitle--scroll-">{{ getDescripcion(item) }}</div>
+              <div class="vendedor-item-subtitle">{{ getDescripcion(item) }}</div>
             </div>
           </div>
           <span *ngIf="esVentaDigitalPendiente(item)" class="historial-etiqueta-pendiente">Pendiente</span>
@@ -140,7 +165,7 @@
               <div class="vendedor-forma-pago-block">
                 <span class="vendedor-label">Forma de Pago</span>
                 <ion-button fill="outline" size="small" class="vendedor-btn-forma-pago">
-                  {{ getFormaPagoTexto(item.formaPago || 'efectivo') }} <br> {{item.id}}
+                  {{ getFormaPagoTexto(item.formaPago) }} <br> {{item.id}}
                 </ion-button>
               </div>
             </div>
@@ -192,7 +217,7 @@
         </div>
 
         <!-- Detalle expandible: Participaciones digitales recibidas -->
-        <div *ngIf="estaExpandido(item) && item.tipo === 'venta_digital_recibida' && (item.participacion || item.participaciones?.length)" class="vendedor-item-detail">
+        <div *ngIf="estaExpandido(item) && item.tipo === 'venta_digital_recibida' && (item.participacion || item.participaciones?.length)" class="vendedor-item-detail" [class.is-usuario-detail]="rolActual === 'usuario'">
           <div class="vendedor-detail-content">
             <div class="vendedor-detail-left">
               <div class="vendedor-ticket-image-container">
@@ -212,27 +237,23 @@
                 <span class="vendedor-label">{{ item.participaciones.length }} part.</span>
               </div>
             </div>
-            <div class="vendedor-detail-info vendedor-detail-info--scroll">
-              <div class="vendedor-detail-badges">
-                <span class="badge-tipo-participacion badge-tipo-participacion--digital">Digital</span>
-              </div>
-              <div class="vendedor-detail-row" *ngIf="getSetLabel(item)">
-                <span class="vendedor-detail-label">Set:</span>
-                <span class="vendedor-detail-value">{{ getSetLabel(item) }}</span>
-              </div>
+            <div class="vendedor-detail-info">
               <div class="vendedor-detail-row"><span class="vendedor-detail-label">Entidad:</span><span class="vendedor-detail-value">{{ (item.participacion || item.participaciones?.[0])?.entidad || '—' }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Sorteo:</span><span class="vendedor-detail-value">{{ getHistorialSorteo(item) }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Número/s Jugado/s:</span><span class="vendedor-detail-value">{{ (item.participacion || item.participaciones?.[0])?.numeroReservado || (item.participacion || item.participaciones?.[0])?.numero || '—' }}</span></div>
               <div class="vendedor-detail-row"><span class="vendedor-detail-label">Fecha Sorteo:</span><span class="vendedor-detail-value">{{ (item.participacion || item.participaciones?.[0])?.fechaSorteo || '—' }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe por participación:</span><span class="vendedor-detail-value">€{{ ((item.participacion || item.participaciones?.[0])?.importeJugado ?? (item.participacion || item.participaciones?.[0])?.importeTotal) | number:'1.2-2' }}</span></div>
-              <div class="vendedor-detail-row" *ngIf="getDonativoVentaDigitalRecibida(item) > 0"><span class="vendedor-detail-label">Donativo:</span><span class="vendedor-detail-value">€{{ getDonativoVentaDigitalRecibida(item) | number:'1.2-2' }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe Jugado:</span><span class="vendedor-detail-value">{{ ((item.participacion || item.participaciones?.[0])?.importeJugado ?? (item.participacion || item.participaciones?.[0])?.importeTotal ?? 0) | number:'1.2-2' }}€</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Donativo:</span><span class="vendedor-detail-value">{{ getDonativoVentaDigitalRecibida(item) | number:'1.2-2' }}€</span></div>
               <div class="vendedor-detail-row" *ngIf="item.participaciones?.length > 1"><span class="vendedor-detail-label">Total participaciones:</span><span class="vendedor-detail-value">{{ item.participaciones.length }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe total:</span><span class="vendedor-detail-value">€{{ getImporteTotalVentaDigitalRecibida(item) | number:'1.2-2' }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe total:</span><span class="vendedor-detail-value">{{ getImporteTotalVentaDigitalRecibida(item) | number:'1.2-2' }}€</span></div>
             </div>
+          </div>
+          <div class="detalle-digital-tag">
+            <span class="digital-pill">Participación digital</span>
           </div>
         </div>
 
         <!-- Detalle expandible: Digitalización -->
-        <div *ngIf="estaExpandido(item) && item.tipo === 'digitalizacion' && item.participacion" class="vendedor-item-detail">
+        <div *ngIf="estaExpandido(item) && item.tipo === 'digitalizacion' && item.participacion" class="vendedor-item-detail" [class.is-usuario-detail]="rolActual === 'usuario'">
           <div class="vendedor-detail-content">
             <div class="vendedor-detail-left">
               <div class="vendedor-ticket-image-container">
@@ -251,21 +272,23 @@
             </div>
             <div class="vendedor-detail-info">
               <div class="vendedor-detail-row"><span class="vendedor-detail-label">Entidad:</span><span class="vendedor-detail-value">{{ item.participacion.entidad || '—' }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Sorteo:</span><span class="vendedor-detail-value">{{ getHistorialSorteo(item) }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Numero:</span><span class="vendedor-detail-value">{{ item.participacion.numero || '—' }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Número/s Jugado/s:</span><span class="vendedor-detail-value">{{ item.participacion.numeroReservado || item.participacion.numero || '—' }}</span></div>
               <div class="vendedor-detail-row"><span class="vendedor-detail-label">Fecha Sorteo:</span><span class="vendedor-detail-value">{{ getHistorialFechaSorteo(item) }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe Jugado:</span><span class="vendedor-detail-value">€{{ (item.participacion.importeJugado ?? item.participacion.importeTotal) | number:'1.2-2' }}</span></div>
-              <div class="vendedor-detail-row" *ngIf="item.participacion.donativo"><span class="vendedor-detail-label">Donativo:</span><span class="vendedor-detail-value">€{{ item.participacion.donativo | number:'1.2-2' }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe total:</span><span class="vendedor-detail-value">€{{ item.participacion.importeTotal | number:'1.2-2' }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe Jugado:</span><span class="vendedor-detail-value">{{ (item.participacion.importeJugado ?? item.participacion.importeTotal ?? 0) | number:'1.2-2' }}€</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Donativo:</span><span class="vendedor-detail-value">{{ (item.participacion.donativo ?? 0) | number:'1.2-2' }}€</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe total:</span><span class="vendedor-detail-value">{{ (item.participacion.importeTotal ?? 0) | number:'1.2-2' }}€</span></div>
             </div>
           </div>
-          <div class="vendedor-detail-ref-section">
-            <span class="vendedor-detail-ref-text">N°: {{ item.participacion.numeroParticipacion || '—' }} - N° Referencia: {{ item.participacion.numeroReferencia || '0000000000000000000' }}</span>
+          <div class="vendedor-detail-ref-section" *ngIf="!esParticipacionDigital(item)">
+            <span class="vendedor-detail-ref-text">Nº: {{ item.participacion.numeroParticipacion || '—' }} - Nº Referencia: {{ item.participacion.numeroReferencia || '0000000000000000000' }}</span>
+          </div>
+          <div class="detalle-digital-tag" *ngIf="esParticipacionDigital(item)">
+            <span class="digital-pill">Participación digital</span>
           </div>
         </div>
 
         <!-- Detalle expandible: Regalo enviado -->
-        <div *ngIf="estaExpandido(item) && item.tipo === 'regalo' && item.participacion" class="vendedor-item-detail">
+        <div *ngIf="estaExpandido(item) && item.tipo === 'regalo' && item.participacion" class="vendedor-item-detail" [class.is-usuario-detail]="rolActual === 'usuario'">
           <div class="vendedor-detail-content">
             <div class="vendedor-detail-left">
               <div class="vendedor-ticket-image-container">
@@ -284,17 +307,23 @@
             </div>
             <div class="vendedor-detail-info">
               <div class="vendedor-detail-row"><span class="vendedor-detail-label">Entidad:</span><span class="vendedor-detail-value">{{ item.participacion.entidad || '—' }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Sorteo:</span><span class="vendedor-detail-value">{{ getHistorialSorteo(item) }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Numero:</span><span class="vendedor-detail-value">{{ item.participacion.numero || '—' }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Número/s Jugado/s:</span><span class="vendedor-detail-value">{{ item.participacion.numeroReservado || item.participacion.numero || '—' }}</span></div>
               <div class="vendedor-detail-row"><span class="vendedor-detail-label">Fecha Sorteo:</span><span class="vendedor-detail-value">{{ getHistorialFechaSorteo(item) }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe total:</span><span class="vendedor-detail-value">€{{ item.participacion.importeTotal | number:'1.2-2' }}</span></div>
-              <div class="vendedor-detail-row" *ngIf="item.emailDestinatario || item.destinatario"><span class="vendedor-detail-label">Enviado a:</span><span class="vendedor-detail-value">{{ item.emailDestinatario || item.destinatario }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe Jugado:</span><span class="vendedor-detail-value">{{ (item.participacion.importeJugado ?? item.participacion.importeTotal ?? 0) | number:'1.2-2' }}€</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Donativo:</span><span class="vendedor-detail-value">{{ (item.participacion.donativo ?? 0) | number:'1.2-2' }}€</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe total:</span><span class="vendedor-detail-value">{{ (item.participacion.importeTotal ?? 0) | number:'1.2-2' }}€</span></div>
             </div>
+          </div>
+          <div class="detalle-digital-tag" *ngIf="esParticipacionDigital(item)">
+            <span class="digital-pill">Participación digital</span>
+          </div>
+          <div class="vendedor-detail-ref-section" *ngIf="item.emailDestinatario || item.destinatario">
+            <span class="vendedor-detail-ref-text">Enviado a: {{ item.emailDestinatario || item.destinatario }}</span>
           </div>
         </div>
 
         <!-- Detalle expandible: Recibido regalo -->
-        <div *ngIf="estaExpandido(item) && item.tipo === 'recibido-regalo' && item.participacion" class="vendedor-item-detail">
+        <div *ngIf="estaExpandido(item) && item.tipo === 'recibido-regalo' && item.participacion" class="vendedor-item-detail" [class.is-usuario-detail]="rolActual === 'usuario'">
           <div class="vendedor-detail-content">
             <div class="vendedor-detail-left">
               <div class="vendedor-ticket-image-container">
@@ -313,11 +342,57 @@
             </div>
             <div class="vendedor-detail-info">
               <div class="vendedor-detail-row"><span class="vendedor-detail-label">Entidad:</span><span class="vendedor-detail-value">{{ item.participacion.entidad || '—' }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Sorteo:</span><span class="vendedor-detail-value">{{ getHistorialSorteo(item) }}</span></div>
-              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Numero:</span><span class="vendedor-detail-value">{{ item.participacion.numero || '—' }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Número/s Jugado/s:</span><span class="vendedor-detail-value">{{ item.participacion.numeroReservado || item.participacion.numero || '—' }}</span></div>
               <div class="vendedor-detail-row"><span class="vendedor-detail-label">Fecha Sorteo:</span><span class="vendedor-detail-value">{{ getHistorialFechaSorteo(item) }}</span></div>
-              <div class="vendedor-detail-row" *ngIf="item.emailRemitente || item.remitente"><span class="vendedor-detail-label">Enviado por:</span><span class="vendedor-detail-value">{{ item.emailRemitente || item.remitente }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe Jugado:</span><span class="vendedor-detail-value">{{ (item.participacion.importeJugado ?? item.participacion.importeTotal ?? 0) | number:'1.2-2' }}€</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Donativo:</span><span class="vendedor-detail-value">{{ (item.participacion.donativo ?? 0) | number:'1.2-2' }}€</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe total:</span><span class="vendedor-detail-value">{{ (item.participacion.importeTotal ?? 0) | number:'1.2-2' }}€</span></div>
             </div>
+          </div>
+          <div class="detalle-digital-tag" *ngIf="esParticipacionDigital(item)">
+            <span class="digital-pill">Participación digital</span>
+          </div>
+          <div class="vendedor-detail-ref-section" *ngIf="item.emailRemitente || item.remitente">
+            <span class="vendedor-detail-ref-text">Enviado por: {{ item.emailRemitente || item.remitente }}</span>
+          </div>
+        </div>
+
+        <!-- Detalle expandible: Código de recarga -->
+        <div *ngIf="estaExpandido(item) && (item.tipo === 'codigo-recarga' || item.tipo === 'codigo')" class="vendedor-item-detail" [class.is-usuario-detail]="rolActual === 'usuario'">
+          <div class="vendedor-detail-content" *ngIf="item.participacion || item.participaciones?.[0]">
+            <div class="vendedor-detail-left">
+              <div class="vendedor-ticket-image-container">
+                <img
+                  *ngIf="getParticipacionImageUrl(item.participacion || item.participaciones?.[0])"
+                  [src]="getParticipacionImageUrl(item.participacion || item.participaciones?.[0])"
+                  alt="Ticket"
+                  class="vendedor-ticket-image"
+                  (error)="onImageError($event)">
+                <img
+                  *ngIf="!getParticipacionImageUrl(item.participacion || item.participaciones?.[0])"
+                  src="/assets/participacion.png"
+                  alt="Ticket"
+                  class="vendedor-ticket-image">
+              </div>
+            </div>
+            <div class="vendedor-detail-info">
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Entidad:</span><span class="vendedor-detail-value">{{ (item.participacion || item.participaciones?.[0])?.entidad || '—' }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Número/s Jugado/s:</span><span class="vendedor-detail-value">{{ (item.participacion || item.participaciones?.[0])?.numeroReservado || (item.participacion || item.participaciones?.[0])?.numero || '—' }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Fecha Sorteo:</span><span class="vendedor-detail-value">{{ getHistorialFechaSorteo(item) }}</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe Jugado:</span><span class="vendedor-detail-value">{{ ((item.participacion || item.participaciones?.[0])?.importeJugado ?? (item.participacion || item.participaciones?.[0])?.importeTotal ?? 0) | number:'1.2-2' }}€</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Donativo:</span><span class="vendedor-detail-value">{{ ((item.participacion || item.participaciones?.[0])?.donativo ?? 0) | number:'1.2-2' }}€</span></div>
+              <div class="vendedor-detail-row"><span class="vendedor-detail-label">Importe total:</span><span class="vendedor-detail-value">{{ ((item.participacion || item.participaciones?.[0])?.importeTotal ?? 0) | number:'1.2-2' }}€</span></div>
+            </div>
+          </div>
+          <div class="recarga-footer-row">
+            <div class="recarga-footer-text">
+              <div>Código de Recarga: <strong>{{ item.codigoRecarga || item.codigo || '—' }}</strong></div>
+              <div class="recarga-footer-url" *ngIf="!item.codigoPendiente">{{ item.urlWeb || 'web.elbuholotero.es' }}</div>
+            </div>
+            <button *ngIf="!item.codigoPendiente" type="button" class="btn-recargar-pill" (click)="abrirWebRecarga(item.urlWeb); $event.stopPropagation()">
+              <ion-icon name="enter-outline" aria-hidden="true"></ion-icon>
+              <span>Recargar</span>
+            </button>
           </div>
         </div>
 
@@ -645,6 +720,7 @@
       <ion-icon name="time-outline"></ion-icon>
       <p>No hay historial disponible</p>
       <p class="empty-subtitle">Tus acciones aparecerán aquí</p>
+    </div>
     </div>
   </div>
 </ion-content>
