@@ -25,6 +25,8 @@ export class LoginPage {
   biometricIcon = 'finger-print-outline';
   /** Face ID solo en iOS con biometría facial; Android siempre huella. */
   isFaceBiometric = false;
+  /** Tras pulsar cara/huella sin biometría activa, el login con contraseña la activa. */
+  private activateBiometricAfterPassword = false;
 
   constructor(
     public authService: AuthService,
@@ -95,12 +97,14 @@ export class LoginPage {
   async loginBiometrico() {
     if (this.loading) return;
     if (!this.biometricEnabled) {
-      await this.mostrarAlerta('Acceso biométrico', 'Activa "Recordar acceso biométrico" para usar esta opción.');
+      this.activateBiometricAfterPassword = true;
+      await this.mostrarAlerta('Acceso biométrico', 'Introduce el usuario y la contraseña');
       return;
     }
     const biometricToken = await this.biometricService.getBiometricToken();
     if (!biometricToken) {
-      await this.mostrarAlerta('Acceso biométrico', 'Inicia sesión manualmente una vez para activar el acceso biométrico.');
+      this.activateBiometricAfterPassword = true;
+      await this.mostrarAlerta('Acceso biométrico', 'Introduce el usuario y la contraseña para activar el acceso biométrico.');
       return;
     }
     const authorized = await this.biometricService.authenticate();
@@ -136,12 +140,6 @@ export class LoginPage {
     this.router.navigate(['/registro']);
   }
 
-  onBiometricRememberToggle(): void {
-    const enabled = !this.biometricEnabled;
-    this.biometricEnabled = enabled;
-    this.biometricService.setBiometricEnabled(enabled);
-  }
-
   async onSubmit() {
     const hasEmail = !!this.email.trim();
     const hasPassword = !!this.password;
@@ -165,11 +163,7 @@ export class LoginPage {
       next: async (response) => {
         this.loading = false;
         if (response.success) {
-          if (this.biometricReady && this.biometricEnabled && response.token) {
-            await this.authService.persistBiometricAccessIfEnabled();
-          }
-          // Navegar según el rol detectado automáticamente
-          this.navigateByRole();
+          await this.continuarTrasLoginConPassword(!!response.token);
         } else {
           this.triggerError(response.message || 'Email o contraseña incorrectos');
         }
@@ -222,6 +216,51 @@ export class LoginPage {
         await this.mostrarAlerta('Error', err.error?.message || 'No se pudo reactivar la cuenta.');
       },
     });
+  }
+
+  private async continuarTrasLoginConPassword(hasToken: boolean): Promise<void> {
+    if (this.biometricReady && hasToken && this.activateBiometricAfterPassword) {
+      this.activateBiometricAfterPassword = false;
+      await this.activarBiometriaTrasLogin();
+      this.navigateByRole();
+      return;
+    }
+    this.activateBiometricAfterPassword = false;
+
+    if (this.biometricReady && hasToken && this.biometricEnabled) {
+      await this.authService.persistBiometricAccessIfEnabled();
+      this.navigateByRole();
+      return;
+    }
+
+    if (
+      this.biometricReady &&
+      hasToken &&
+      !this.biometricEnabled &&
+      !this.biometricService.hasBeenOfferedBiometricSetup()
+    ) {
+      void this.router.navigate(['/biometric-setup'], {
+        replaceUrl: true,
+        queryParams: { returnUrl: this.returnUrl || '/tabs' },
+      });
+      return;
+    }
+
+    this.navigateByRole();
+  }
+
+  private async activarBiometriaTrasLogin(): Promise<void> {
+    this.biometricService.markBiometricSetupOffered();
+    this.biometricService.setBiometricEnabled(true);
+    const ok = await this.biometricService.authenticate();
+    if (!ok) {
+      this.biometricService.setBiometricEnabled(false);
+      this.biometricEnabled = false;
+      return;
+    }
+    this.biometricEnabled = true;
+    await this.authService.persistBiometricAccessIfEnabled();
+    this.biometricService.markBiometricUnlockSessionOk();
   }
 
   private async mostrarAlerta(header: string, message: string) {

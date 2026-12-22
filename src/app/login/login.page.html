@@ -84,20 +84,6 @@
       </button>
     </div>
 
-    <div class="biometric-remember-row" *ngIf="biometricReady">
-      <span class="biometric-remember-label">Recordar acceso biométrico</span>
-      <button
-        type="button"
-        role="switch"
-        class="partilot-switch"
-        [class.is-on]="biometricEnabled"
-        [attr.aria-checked]="biometricEnabled"
-        aria-label="Recordar acceso biométrico"
-        (click)="onBiometricRememberToggle()">
-        <span class="switch-knob"></span>
-      </button>
-    </div>
-
     <p class="footer-registro">
       Aún no tienes cuenta? <a href="javascript:void(0)" class="link-registro" (click)="irARegistro()">Regístrate</a>
     </p>

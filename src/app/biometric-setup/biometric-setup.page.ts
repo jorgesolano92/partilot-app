@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { BiometryType } from '@aparajita/capacitor-biometric-auth';
 import { AuthService } from '../core/services/auth.service';
@@ -16,12 +16,18 @@ export class BiometricSetupPage implements OnInit {
   loading = false;
   private pendingEmail = '';
   private pendingPassword = '';
+  private returnUrl: string | null = null;
 
   constructor(
     private router: Router,
+    private route: ActivatedRoute,
     private authService: AuthService,
     private biometricService: BiometricService
   ) {
+    const returnUrl = this.route.snapshot.queryParams['returnUrl'];
+    if (typeof returnUrl === 'string' && returnUrl.startsWith('/')) {
+      this.returnUrl = returnUrl;
+    }
     const state = this.router.getCurrentNavigation()?.extras?.state as
       | { email?: string; password?: string }
       | undefined;
@@ -69,6 +75,7 @@ export class BiometricSetupPage implements OnInit {
       }
 
       this.biometricService.setBiometricEnabled(true);
+      this.biometricService.markBiometricSetupOffered();
       await this.authService.persistBiometricAccessIfEnabled();
       this.biometricService.markBiometricUnlockSessionOk();
       this.finishSetup();
@@ -79,10 +86,11 @@ export class BiometricSetupPage implements OnInit {
 
   skipSetup(): void {
     this.biometricService.setBiometricEnabled(false);
+    this.biometricService.markBiometricSetupOffered();
     this.finishSetup();
   }
 
   private finishSetup(): void {
-    this.authService.navigateToDefaultHome('/tabs/tab3');
+    this.authService.navigateToDefaultHome(this.returnUrl);
   }
 }

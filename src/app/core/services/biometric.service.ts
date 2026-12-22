@@ -13,6 +13,7 @@ import { SessionTokenService } from './session-token.service';
 })
 export class BiometricService {
   private readonly enabledKey = 'biometric_enabled';
+  private readonly setupOfferedKey = 'biometric_setup_offered';
   private readonly legacyCredsKey = 'biometric_login_credentials';
   private readonly biometricTokenKey = 'partilot_biometric_session_token';
   private readonly biometryTypeKey = 'biometric_type';
@@ -68,9 +69,18 @@ export class BiometricService {
     return localStorage.getItem(this.enabledKey) === '1';
   }
 
+  hasBeenOfferedBiometricSetup(): boolean {
+    return localStorage.getItem(this.setupOfferedKey) === '1' || this.isBiometricEnabled();
+  }
+
+  markBiometricSetupOffered(): void {
+    localStorage.setItem(this.setupOfferedKey, '1');
+  }
+
   setBiometricEnabled(enabled: boolean): void {
     if (enabled) {
       localStorage.setItem(this.enabledKey, '1');
+      this.markBiometricSetupOffered();
       return;
     }
     this.clearStoredLoginCredentials();
