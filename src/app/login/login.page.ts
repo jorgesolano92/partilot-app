@@ -111,7 +111,7 @@ export class LoginPage {
       next: async (response) => {
         this.loading = false;
         if (response.success && response.token) {
-          await this.biometricService.saveBiometricToken(response.token);
+          await this.authService.persistBiometricAccessIfEnabled();
           this.biometricService.markBiometricUnlockSessionOk();
           this.navigateByRole();
         } else {
@@ -136,8 +136,8 @@ export class LoginPage {
     this.router.navigate(['/registro']);
   }
 
-  onBiometricToggle(ev: CustomEvent) {
-    const enabled = !!ev.detail.checked;
+  onBiometricRememberToggle(): void {
+    const enabled = !this.biometricEnabled;
     this.biometricEnabled = enabled;
     this.biometricService.setBiometricEnabled(enabled);
   }
@@ -166,7 +166,7 @@ export class LoginPage {
         this.loading = false;
         if (response.success) {
           if (this.biometricReady && this.biometricEnabled && response.token) {
-            await this.biometricService.saveBiometricToken(response.token);
+            await this.authService.persistBiometricAccessIfEnabled();
           }
           // Navegar según el rol detectado automáticamente
           this.navigateByRole();

@@ -17,6 +17,7 @@ export const loggedInGuard: CanActivateFn = (route, state) => {
     return false;
   }
 
+  biometricService.restoreUnlockAfterProcessRestart();
   if (biometricService.mustShowBiometricGate()) {
     router.navigate(['/biometric-unlock'], {
       queryParams: { returnUrl: state.url },

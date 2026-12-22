@@ -69,10 +69,7 @@ export class BiometricSetupPage implements OnInit {
       }
 
       this.biometricService.setBiometricEnabled(true);
-      const token = this.authService.getToken();
-      if (token) {
-        await this.biometricService.saveBiometricToken(token);
-      }
+      await this.authService.persistBiometricAccessIfEnabled();
       this.biometricService.markBiometricUnlockSessionOk();
       this.finishSetup();
     } finally {

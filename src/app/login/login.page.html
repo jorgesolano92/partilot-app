@@ -65,7 +65,7 @@
       </button>
     </form>
 
-    <div class="biometric-row">
+    <div class="biometric-row" *ngIf="biometricReady">
       <button
         type="button"
         class="btn-biometric"
@@ -81,6 +81,20 @@
           *ngIf="!isFaceBiometric"
           class="material-symbols-rounded fingerprint-icon"
           aria-hidden="true">fingerprint</span>
+      </button>
+    </div>
+
+    <div class="biometric-remember-row" *ngIf="biometricReady">
+      <span class="biometric-remember-label">Recordar acceso biométrico</span>
+      <button
+        type="button"
+        role="switch"
+        class="partilot-switch"
+        [class.is-on]="biometricEnabled"
+        [attr.aria-checked]="biometricEnabled"
+        aria-label="Recordar acceso biométrico"
+        (click)="onBiometricRememberToggle()">
+        <span class="switch-knob"></span>
       </button>
     </div>
 

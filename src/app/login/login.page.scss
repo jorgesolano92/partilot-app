@@ -222,7 +222,7 @@
 .biometric-row {
   display: flex;
   justify-content: center;
-  margin-bottom: 34px;
+  margin-bottom: 16px;
 
   .btn-biometric {
     background: none;
@@ -249,6 +249,57 @@
       font-size: 56px;
       color: #212529;
       line-height: 1;
+    }
+  }
+}
+
+.biometric-remember-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto 28px;
+  padding: 0 4px;
+}
+
+.biometric-remember-label {
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #212529;
+}
+
+.partilot-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border: none;
+  border-radius: 999px;
+  background: #d1d5db;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  .switch-knob {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transform: translateX(0);
+    transition: transform 0.2s ease;
+  }
+
+  &.is-on {
+    background: #212529;
+
+    .switch-knob {
+      transform: translateX(20px);
     }
   }
 }
@@ -312,6 +363,7 @@
   }
 
   .biometric-row,
+  .biometric-remember-row,
   .footer-registro {
     display: none;
   }

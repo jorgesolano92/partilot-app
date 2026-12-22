@@ -16,8 +16,12 @@ export class BiometricService {
   private readonly legacyCredsKey = 'biometric_login_credentials';
   private readonly biometricTokenKey = 'partilot_biometric_session_token';
   private readonly biometryTypeKey = 'biometric_type';
-  /** sessionStorage: sesión desbloqueada con biometría en esta instancia de la WebView (se invalida al pasar a segundo plano). */
+  /** sessionStorage: sesión desbloqueada con biometría en esta instancia de la WebView. */
   private readonly unlockSessionKey = 'partilot_biometric_unlock_ok';
+  /** localStorage: instante en el que la app pasó a segundo plano. */
+  private readonly backgroundAtKey = 'partilot_biometric_background_at';
+  /** Tras este tiempo en segundo plano se vuelve a pedir biometría. */
+  private readonly backgroundGraceMs = 3 * 60 * 1000;
 
   constructor(private sessionToken: SessionTokenService) {
     this.purgeLegacyPlaintextCredentials();
@@ -183,6 +187,69 @@ export class BiometricService {
   markBiometricUnlockSessionOk(): void {
     try {
       sessionStorage.setItem(this.unlockSessionKey, '1');
+    } catch {
+      /* ignore */
+    }
+    this.clearBackgroundTimestamp();
+  }
+
+  /** Marca el paso a segundo plano para medir los 3 minutos de gracia. */
+  noteEnteredBackground(): void {
+    if (!Capacitor.isNativePlatform()) return;
+    if (this.isNativeBarcodeScanInProgress()) return;
+    if (!this.isBiometricEnabled()) return;
+    try {
+      localStorage.setItem(this.backgroundAtKey, String(Date.now()));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Al volver a primer plano: pedir biometría solo si pasaron 3 minutos o más. */
+  noteReturnedToForeground(): void {
+    if (!Capacitor.isNativePlatform()) return;
+    if (this.isNativeBarcodeScanInProgress()) return;
+    const started = this.readBackgroundTimestamp();
+    this.clearBackgroundTimestamp();
+    if (!started) return;
+    if (Date.now() - started >= this.backgroundGraceMs) {
+      this.invalidateBiometricUnlockSession();
+    }
+  }
+
+  /**
+   * Si el proceso murió en segundo plano, conserva el desbloqueo cuando
+   * el usuario vuelve antes de 3 minutos.
+   */
+  restoreUnlockAfterProcessRestart(): void {
+    if (!Capacitor.isNativePlatform()) return;
+    if (!this.isBiometricEnabled() || !this.sessionToken.getToken()) {
+      this.clearBackgroundTimestamp();
+      return;
+    }
+    const started = this.readBackgroundTimestamp();
+    if (started && Date.now() - started < this.backgroundGraceMs) {
+      this.markBiometricUnlockSessionOk();
+      return;
+    }
+    if (started) {
+      this.invalidateBiometricUnlockSession();
+      this.clearBackgroundTimestamp();
+    }
+  }
+
+  private readBackgroundTimestamp(): number {
+    try {
+      const raw = Number(localStorage.getItem(this.backgroundAtKey) || '0');
+      return Number.isFinite(raw) && raw > 0 ? raw : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  private clearBackgroundTimestamp(): void {
+    try {
+      localStorage.removeItem(this.backgroundAtKey);
     } catch {
       /* ignore */
     }

@@ -103,6 +103,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
+    this.biometricService.restoreUnlockAfterProcessRestart();
     this.detectarRol();
     this.actualizarUsuario();
     await this.inicializarStatusBar();
@@ -168,16 +169,15 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Al pasar a segundo plano se invalida el desbloqueo biométrico; al volver se exige de nuevo si aplica. */
+  /** En segundo plano se anota la hora; al volver se pide biometría solo tras 3 minutos. */
   private async registrarListenerEstadoApp(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
     try {
       this.appStateListener = await App.addListener('appStateChange', ({ isActive }) => {
         if (!isActive) {
-          if (!this.biometricService.isNativeBarcodeScanInProgress()) {
-            this.biometricService.invalidateBiometricUnlockSession();
-          }
+          this.biometricService.noteEnteredBackground();
         } else {
+          this.biometricService.noteReturnedToForeground();
           this.redirigirABiometricaSiCorresponde();
           const path = (this.currentRoute || this.router.url || '').split('?')[0];
           if (this.authService.isLoggedIn() && !this.esRutaExentaUbicacion(path)) {

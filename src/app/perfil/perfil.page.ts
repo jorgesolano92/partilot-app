@@ -546,10 +546,7 @@ export class PerfilPage implements OnInit {
       }
       this.biometricEnabled = true;
       this.biometricService.setBiometricEnabled(true);
-      const token = this.authService.getToken();
-      if (token) {
-        await this.biometricService.saveBiometricToken(token);
-      }
+      await this.authService.persistBiometricAccessIfEnabled();
       this.biometricService.markBiometricUnlockSessionOk();
       await this.showToast('Acceso biométrico activado', 'success');
     } finally {

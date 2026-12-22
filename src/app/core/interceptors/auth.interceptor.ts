@@ -21,7 +21,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const apiUrl = environment.apiUrl;
   const isApi = req.url.startsWith(apiUrl);
 
-  const request = token && isApi
+  const request = token && isApi && !req.headers.has('Authorization')
     ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
     : req;
 

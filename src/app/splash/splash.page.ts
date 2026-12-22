@@ -31,6 +31,7 @@ export class SplashPage implements OnInit, OnDestroy {
   ) {}
 
   async ngOnInit(): Promise<void> {
+    this.biometricService.restoreUnlockAfterProcessRestart();
     const isLoggedIn = this.authService.isLoggedIn();
     const hydrationPromise = this.appWarmupService.waitForHydration(isLoggedIn);
 

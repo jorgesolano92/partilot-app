@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, tap, map, catchError, of } from 'rxjs';
+import { Observable, tap, map, catchError, of, firstValueFrom } from 'rxjs';
 import { concatMap } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
@@ -53,6 +53,7 @@ export class AuthService {
           localStorage.setItem('rolActual', 'vendedor');
           localStorage.setItem('esVendedor', 'true');
           this.biometricService.markBiometricUnlockSessionOk();
+          void this.persistBiometricAccessIfEnabled();
           this.pushNotificationsService.syncTokenWithBackend().subscribe();
         }
       })
@@ -107,6 +108,7 @@ export class AuthService {
           localStorage.setItem('rolActual', 'usuario');
           localStorage.setItem('esVendedor', 'false');
           this.biometricService.markBiometricUnlockSessionOk();
+          void this.persistBiometricAccessIfEnabled();
           this.pushNotificationsService.syncTokenWithBackend().subscribe();
         }
       })
@@ -155,9 +157,36 @@ export class AuthService {
             localStorage.setItem('rolActual', 'usuario');
             localStorage.setItem('esVendedor', 'false');
           }
+          void this.persistBiometricAccessIfEnabled();
         }
       })
     );
+  }
+
+  /**
+   * Guarda un token biométrico que el logout no revoca.
+   * Si el endpoint aún no está en el servidor, conserva el token de sesión.
+   */
+  async persistBiometricAccessIfEnabled(): Promise<void> {
+    if (!this.biometricService.isBiometricEnabled()) {
+      return;
+    }
+    const session = this.sessionToken.getToken();
+    if (!session) {
+      return;
+    }
+    try {
+      const response = await firstValueFrom(
+        this.http.post<{ success?: boolean; token?: string }>(`${this.apiUrl}/auth/biometric-token`, {})
+      );
+      if (response?.success && response.token) {
+        await this.biometricService.saveBiometricToken(response.token);
+        return;
+      }
+    } catch {
+      /* Servidor antiguo o sin red: usar el token de sesión como respaldo. */
+    }
+    await this.biometricService.saveBiometricToken(session);
   }
 
   /** Login único que determina automáticamente el rol del usuario. 
@@ -194,6 +223,7 @@ export class AuthService {
             localStorage.setItem('esVendedor', 'false');
           }
           this.biometricService.markBiometricUnlockSessionOk();
+          void this.persistBiometricAccessIfEnabled();
           this.pushNotificationsService.syncTokenWithBackend().subscribe();
         }
       })
@@ -225,7 +255,6 @@ export class AuthService {
     localStorage.removeItem('seller');
     localStorage.removeItem('manager');
     localStorage.removeItem('rolActual');
-    this.biometricService.clearStoredLoginCredentials();
     this.biometricService.invalidateBiometricUnlockSession();
     this.pushNotificationsService.clearLocalDeviceToken();
     this.clearLocalHistorialCaches();
