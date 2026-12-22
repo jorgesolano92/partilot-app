@@ -539,9 +539,10 @@
   .pill-input-field {
     --background: transparent;
     --border-width: 0;
-    --highlight-color-focused: transparent;
-    --highlight-color-valid: transparent;
-    --highlight-color-invalid: transparent;
+    --highlight-height: 0;
+    --highlight-color-focused: #111827;
+    --highlight-color-valid: #111827;
+    --highlight-color-invalid: #111827;
     --padding-start: 0;
     --padding-end: 0;
     --padding-top: 8px;

@@ -474,6 +474,16 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
+/*
+ * Ionic pinta el caret con --highlight-color. En los inputs tipo pastilla
+ * ese highlight se pone a transparent para ocultar el subrayado, y el cursor
+ * desaparece. Forzar el color del texto en el campo nativo.
+ */
+ion-input.has-focus input,
+ion-textarea.has-focus textarea {
+  caret-color: var(--ion-text-color, #212529) !important;
+}
+
 /* Cards según diseño Figma */
 .figma-card {
   background: white;

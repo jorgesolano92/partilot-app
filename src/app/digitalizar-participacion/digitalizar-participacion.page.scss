@@ -189,9 +189,10 @@
     .input-field {
       --background: transparent;
       --border-width: 0;
-      --highlight-color-focused: transparent;
-      --highlight-color-valid: transparent;
-      --highlight-color-invalid: transparent;
+      --highlight-height: 0;
+      --highlight-color-focused: #212529;
+      --highlight-color-valid: #212529;
+      --highlight-color-invalid: #212529;
       --padding-start: 0;
       --padding-end: 0;
       --padding-top: 10px;
