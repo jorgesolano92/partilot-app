@@ -619,7 +619,7 @@ export class HistorialPage implements OnInit, OnDestroy {
           const extra =
             restantes > 0
               ? ` Puedes reenviar ${restantes} vez más desde el historial.`
-              : ' No quedan reenvíos disponibles para esta venta.';
+              : ' No quedan reenvíos disponibles para esta entrega.';
           await this.mostrarAlerta(
             `${canal} enviado`,
             (res.message || `El comprador recibirá el código y el enlace por ${canal}.`) + extra
@@ -643,7 +643,7 @@ export class HistorialPage implements OnInit, OnDestroy {
 
     const pendingId = this.resolvePendingId(item);
     if (!pendingId) {
-      await this.mostrarAlerta('Error', 'No se puede enviar: venta pendiente no identificada.');
+      await this.mostrarAlerta('Error', 'No se puede enviar: entrega pendiente no identificada.');
       return;
     }
 
@@ -669,7 +669,7 @@ export class HistorialPage implements OnInit, OnDestroy {
     if (this.smsLimiteAlcanzado(item)) {
       await this.mostrarAlerta(
         'SMS no disponible',
-        'Solo se permite 1 reenvío por venta. El SMS ya se ha enviado el máximo de veces.'
+        'Solo se permite 1 reenvío por entrega. El SMS ya se ha enviado el máximo de veces.'
       );
       return;
     }

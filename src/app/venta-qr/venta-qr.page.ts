@@ -275,12 +275,12 @@ export class VentaQRPage implements OnInit {
           this.cerrarModalResumen();
           this.mostrarModalExito = true;
         } else {
-          await this.mostrarAlerta('Error', res.message || 'Esta participación no está asignada a ti o ya está vendida.');
+          await this.mostrarAlerta('Error', res.message || 'Esta participación no está asignada a ti o ya está entregada.');
         }
       },
       error: async (err) => {
         this.loading = false;
-        await this.mostrarAlerta('Error', err.error?.message || 'Esta participación no está asignada a ti o ya está vendida.');
+        await this.mostrarAlerta('Error', err.error?.message || 'Esta participación no está asignada a ti o ya está entregada.');
       }
     });
   }
@@ -316,12 +316,12 @@ export class VentaQRPage implements OnInit {
             this.mostrarModalExito = true;
           }
         } else {
-          await this.mostrarAlerta('Error', res.message || 'No se pudo registrar la venta del rango.');
+          await this.mostrarAlerta('Error', res.message || 'No se pudo registrar la entrega del rango.');
         }
       },
       error: async (err) => {
         this.loading = false;
-        await this.mostrarAlerta('Error', err.error?.message || 'Error al procesar la venta del rango.');
+        await this.mostrarAlerta('Error', err.error?.message || 'Error al procesar la entrega del rango.');
       }
     });
   }
@@ -426,7 +426,7 @@ export class VentaQRPage implements OnInit {
       return;
     }
 
-    if (!(await this.spainLocation.requireSpainLocationForAction('registrar ventas'))) {
+    if (!(await this.spainLocation.requireSpainLocationForAction('registrar entregas'))) {
       return;
     }
 

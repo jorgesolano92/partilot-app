@@ -12,6 +12,7 @@ import {
   normalizeNotificationTipoForUi,
   notificationKindLabel,
 } from '../core/constants/notification-kind.labels';
+import { toVisibleCopy } from '../core/utils/visible-copy';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -79,8 +80,8 @@ export class NotificacionDetallePage implements OnInit {
     return {
       id: n.id,
       tipo: n.tipo,
-      titulo: n.titulo || notificationKindLabel(n.tipo),
-      mensaje: n.mensaje || '',
+      titulo: toVisibleCopy(n.titulo || notificationKindLabel(n.tipo)),
+      mensaje: toVisibleCopy(n.mensaje || ''),
       fecha: n.fecha,
       leida: n.leida,
       detalle: n.detalle ?? undefined,

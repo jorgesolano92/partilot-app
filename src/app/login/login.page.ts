@@ -5,6 +5,7 @@ import { BiometryType } from '@aparajita/capacitor-biometric-auth';
 import { AuthService } from '../core/services/auth.service';
 import { AlertController } from '@ionic/angular';
 import { BiometricService } from '../core/services/biometric.service';
+import { toVisibleCopy } from '../core/utils/visible-copy';
 
 @Component({
   selector: 'app-login',
@@ -119,7 +120,7 @@ export class LoginPage {
           this.biometricService.markBiometricUnlockSessionOk();
           this.navigateByRole();
         } else {
-          await this.mostrarAlerta('Error', response.message || 'No se pudo iniciar sesión biométrica.');
+          await this.mostrarAlerta('Error', toVisibleCopy(response.message) || 'No se pudo iniciar sesión biométrica.');
         }
       },
       error: async (err) => {
@@ -130,7 +131,7 @@ export class LoginPage {
           await this.mostrarAlerta('Sesión caducada', 'Tu acceso biométrico ha caducado. Inicia sesión con tu contraseña para renovarlo.');
           return;
         }
-        const message = err.error?.message || 'Error de conexión. Verifica la URL de la API.';
+        const message = toVisibleCopy(err.error?.message) || 'Error de conexión. Verifica la URL de la API.';
         await this.mostrarAlerta('Error', message);
       },
     });
@@ -165,7 +166,7 @@ export class LoginPage {
         if (response.success) {
           await this.continuarTrasLoginConPassword(!!response.token);
         } else {
-          this.triggerError(response.message || 'Email o contraseña incorrectos');
+          this.triggerError(toVisibleCopy(response.message) || 'Email o contraseña incorrectos');
         }
       },
       error: async (err) => {
@@ -178,7 +179,7 @@ export class LoginPage {
           this.triggerError('No se pudo conectar con el servidor. Comprueba tu conexión.');
           return;
         }
-        const message = err.error?.message || 'Email o contraseña incorrectos.';
+        const message = toVisibleCopy(err.error?.message) || 'Email o contraseña incorrectos.';
         this.triggerError(message);
       }
     });
@@ -213,7 +214,7 @@ export class LoginPage {
       },
       error: async (err) => {
         this.loading = false;
-        await this.mostrarAlerta('Error', err.error?.message || 'No se pudo reactivar la cuenta.');
+        await this.mostrarAlerta('Error', toVisibleCopy(err.error?.message) || 'No se pudo reactivar la cuenta.');
       },
     });
   }

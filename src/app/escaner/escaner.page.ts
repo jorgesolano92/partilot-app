@@ -391,7 +391,7 @@ export class EscanerPage implements OnInit {
       await this.mostrarAlerta('Atención', 'Por favor selecciona una forma de pago.');
       return;
     }
-    if (!(await this.spainLocation.requireSpainLocationForAction('registrar ventas'))) {
+    if (!(await this.spainLocation.requireSpainLocationForAction('registrar entregas'))) {
       return;
     }
     if (this.ventaPendienteTaco) {
@@ -406,12 +406,12 @@ export class EscanerPage implements OnInit {
   /** Vender taco: una llamada sellByQr(primera_referencia, desde, hasta) por cada rango */
   private registrarVentaTaco() {
     if (!this.ventaPendienteTaco || !this.ventaPendienteTaco.primera_referencia) {
-      this.mostrarAlerta('Error', 'Falta referencia para registrar la venta del taco.');
+      this.mostrarAlerta('Error', 'Falta referencia para registrar la entrega del taco.');
       return;
     }
     const paymentMethod = this.formaPago === 'omitir' ? null : this.formaPago;
     this.loading = true;
-    this.loadingMessage = 'Registrando venta del taco...';
+    this.loadingMessage = 'Registrando entrega del taco...';
     const ref = this.ventaPendienteTaco.primera_referencia!;
     const rangos = this.ventaPendienteTaco.rangos_disponibles;
     let completed = 0;
@@ -430,7 +430,7 @@ export class EscanerPage implements OnInit {
         error: async (err) => {
           completed++;
           if (completed === totalCalls) this.loading = false;
-          await this.mostrarAlerta('Error', err.error?.message || 'Error al vender un rango del taco.');
+          await this.mostrarAlerta('Error', err.error?.message || 'Error al entregar un rango del taco.');
           if (completed === totalCalls) this.cerrarModalResumen();
         }
       });
@@ -474,7 +474,7 @@ export class EscanerPage implements OnInit {
     if (!this.ventaPendienteVendedor) return;
     const paymentMethod = this.formaPago === 'omitir' ? null : this.formaPago;
     this.loading = true;
-    this.loadingMessage = 'Registrando venta...';
+    this.loadingMessage = 'Registrando entrega...';
     this.ventasService.sellByQr(this.ventaPendienteVendedor.referencia, undefined, undefined, paymentMethod ?? undefined).subscribe({
       next: (res: any) => {
         this.loading = false;
@@ -486,12 +486,12 @@ export class EscanerPage implements OnInit {
           this.ventasService.notifyVentasChanged();
           this.mostrarModalExito = true;
         } else {
-          this.mostrarAlerta('Error', res.message || 'No se pudo registrar la venta.');
+          this.mostrarAlerta('Error', res.message || 'No se pudo registrar la entrega.');
         }
       },
       error: async (err) => {
         this.loading = false;
-        await this.mostrarAlerta('Error', err.error?.message || 'Esta participación no está asignada a ti o ya está vendida.');
+        await this.mostrarAlerta('Error', err.error?.message || 'Esta participación no está asignada a ti o ya está entregada.');
       }
     });
   }
@@ -704,7 +704,7 @@ export class EscanerPage implements OnInit {
     }
 
     this.loading = true;
-    this.loadingMessage = 'Registrando ventas...';
+    this.loadingMessage = 'Registrando entregas...';
 
     const ventas = [];
     for (const participacion of this.participacionesDigitalizadas) {
@@ -731,7 +731,7 @@ export class EscanerPage implements OnInit {
       this.cerrarModalResumen();
       this.mostrarModalExito = true;
     } else {
-      await this.mostrarAlerta('Error', 'No se pudo registrar ninguna venta.');
+      await this.mostrarAlerta('Error', 'No se pudo registrar ninguna entrega.');
     }
   }
 

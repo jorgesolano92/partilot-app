@@ -151,12 +151,12 @@ export class GestorDevolucionPage implements OnInit {
           });
         } else {
           this.loading = false;
-          this.errorMessage = 'Error al cargar vendedores.';
+          this.errorMessage = 'Error al cargar colaboradores.';
         }
       },
       error: () => {
         this.loading = false;
-        this.errorMessage = 'Error al cargar vendedores.';
+        this.errorMessage = 'Error al cargar colaboradores.';
       }
     });
   }
@@ -281,7 +281,7 @@ export class GestorDevolucionPage implements OnInit {
             this.step = 'sorteos';
           }
         } else {
-          this.errorMessage = 'Error al cargar vendedores.';
+          this.errorMessage = 'Error al cargar colaboradores.';
         }
       },
       error: () => {
@@ -634,7 +634,7 @@ export class GestorDevolucionPage implements OnInit {
       entity_id: this.selectedEntity.id,
       lottery_id: this.selectedLottery.id,
       set_id: setId ?? undefined,
-      return_reason: this.selectedSeller?.id ? 'Devolución de vendedor a entidad' : 'Devolución de entidad a administración',
+      return_reason: this.selectedSeller?.id ? 'Devolución de colaborador a entidad' : 'Devolución de entidad a administración',
       solo_devolucion: true,
       liquidacion: {
         devolver: ids,
@@ -700,7 +700,7 @@ export class GestorDevolucionPage implements OnInit {
       lottery_id: this.selectedLottery.id,
       set_id: setId ?? undefined,
       reserve_id: this.selectedReserve?.id ?? undefined,
-      return_reason: this.selectedSeller?.id ? 'Devolución de vendedor a entidad' : 'Devolución de entidad a administración',
+      return_reason: this.selectedSeller?.id ? 'Devolución de colaborador a entidad' : 'Devolución de entidad a administración',
       tipo_devolucion: this.selectedSeller?.id ? 'vendedor' : 'administracion',
       liquidacion: {
         devolver: ids,

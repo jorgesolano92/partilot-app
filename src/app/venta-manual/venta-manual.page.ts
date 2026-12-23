@@ -210,7 +210,7 @@ export class VentaManualPage implements OnInit {
       return;
     }
 
-    if (!(await this.spainLocation.requireSpainLocationForAction('registrar ventas'))) {
+    if (!(await this.spainLocation.requireSpainLocationForAction('registrar entregas'))) {
       return;
     }
 
@@ -241,7 +241,7 @@ export class VentaManualPage implements OnInit {
           this.cerrarModalResumen();
           this.mostrarModalExito = true;
         } else {
-          await this.mostrarAlerta('Error', res.message || 'No se pudo registrar la venta.');
+          await this.mostrarAlerta('Error', res.message || 'No se pudo registrar la entrega.');
         }
       },
       error: async (err) => {

@@ -139,11 +139,11 @@
       <ng-container *ngIf="notificacionModal as n">
         <ng-container *ngIf="esInvitacionRol(n); else modalGenerico">
           <h2 class="modal-titulo">
-            {{ esInvitacionGestor(n) ? '¡Has sido invitado como gestor!' : '¡Has sido invitado como vendedor!' }}
+            {{ esInvitacionGestor(n) ? '¡Has sido invitado como gestor!' : '¡Has sido invitado como colaborador!' }}
           </h2>
           <p class="modal-texto">
             Has sido invitado por la entidad <strong>{{ n.invitadorTexto || n.entidadNombre }}</strong>
-            para colaborar como {{ esInvitacionGestor(n) ? 'gestor' : 'vendedor' }} en <strong>SIPART</strong>.
+            para colaborar como {{ esInvitacionGestor(n) ? 'gestor' : 'colaborador' }} en <strong>SIPART</strong>.
           </p>
           <p class="modal-legal">
             Al continuar, <button type="button" class="link-naranja" (click)="irCondicionesVendedor()">aceptas las condiciones de uso</button>

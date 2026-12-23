@@ -85,7 +85,7 @@
         <div class="header-titles">
           <h1 class="section-title">Sorteos</h1>
           <p class="section-subtitle">Selecciona el sorteo para la devolución</p>
-          <p class="section-subtitle highlight" *ngIf="selectedSeller">Vendedor: {{ (selectedSeller.user?.name || '') + ' ' + (selectedSeller.user?.last_name || '') }}</p>
+          <p class="section-subtitle highlight" *ngIf="selectedSeller">Colaborador: {{ (selectedSeller.user?.name || '') + ' ' + (selectedSeller.user?.last_name || '') }}</p>
         </div>
         <div class="entity-logo-small" *ngIf="selectedEntity?.image">
           <img [src]="getImageUrl(selectedEntity.image)" [alt]="selectedEntity.name">
@@ -145,7 +145,7 @@
       <div class="section-header devolucion-qr-header">
         <div class="header-titles">
           <h1 class="section-title">Devolución QR</h1>
-          <p class="section-subtitle">Gestiona la devolución de participaciones{{ selectedSeller ? ' del vendedor' : '' }}</p>
+          <p class="section-subtitle">Gestiona la devolución de participaciones{{ selectedSeller ? ' del colaborador' : '' }}</p>
         </div>
         <div class="entity-logo-small" *ngIf="selectedEntity?.image">
           <img [src]="getImageUrl(selectedEntity.image)" [alt]="selectedEntity.name">
@@ -175,7 +175,7 @@
           <ion-icon name="information-circle-outline" class="disponibles-devolver-icon"></ion-icon>
           <div class="disponibles-devolver-titles">
             <h3 class="disponibles-devolver-title">Participaciones disponibles para devolver</h3>
-            <p class="disponibles-devolver-subtitle">{{ selectedSeller ? 'Solo físicas asignadas al vendedor' : 'Físicas seleccionables; digitales en pool de la entidad' }}</p>
+            <p class="disponibles-devolver-subtitle">{{ selectedSeller ? 'Solo físicas asignadas al colaborador' : 'Físicas seleccionables; digitales en pool de la entidad' }}</p>
           </div>
         </div>
         <div class="disponibles-devolver-content" *ngIf="loadingAvailable">
@@ -187,9 +187,9 @@
           <span class="disponibles-devolver-label"> total</span>
           <span class="disponibles-devolver-desglose" *ngIf="!selectedSeller">({{ availableToReturnFisicas }} físicas, {{ availableToReturnDigitales }} digitales)</span>
         </div>
-        <p class="disponibles-devolver-nota">No se pueden devolver las ya vendidas.</p>
+        <p class="disponibles-devolver-nota">No se pueden devolver las ya entregadas.</p>
         <p class="disponibles-devolver-info" *ngIf="!selectedSeller && !loadingAvailable">
-          Las digitales no se asignan a colaboradores (pool de la entidad). Al confirmar, las digitales no vendidas de la reserva se devuelven automáticamente; las vendidas entran en la liquidación. Aquí solo eliges las físicas.
+          Las digitales no se asignan a colaboradores (pool de la entidad). Al confirmar, las digitales no entregadas de la reserva se devuelven automáticamente; las entregadas entran en la liquidación. Aquí solo eliges las físicas.
         </p>
       </div>
 

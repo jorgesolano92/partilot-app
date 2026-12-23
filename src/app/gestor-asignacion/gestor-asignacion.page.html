@@ -65,7 +65,7 @@
         </div>
         <p class="section-subtitle">Gestiona la asignación de participaciones</p>
         <p class="section-subtitle hint-qr-taco">Escanea el QR de la portada del taco para cargar sorteo, set y participaciones libres del libro.</p>
-        <p class="section-subtitle" *ngIf="sellerName">Vendedor: {{ sellerName }}</p>
+        <p class="section-subtitle" *ngIf="sellerName">Colaborador: {{ sellerName }}</p>
       </div>
       <p class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</p>
       <div class="lotteries-list" *ngIf="lotteries.length > 0">
@@ -90,7 +90,7 @@
         <div class="header-titles">
           <h1 class="section-title">+ Asignación Participaciones</h1>
           <p class="section-subtitle">Gestiona la asignación de participaciones</p>
-          <p class="section-subtitle" *ngIf="sellerName">Vendedor: {{ sellerName }}</p>
+          <p class="section-subtitle" *ngIf="sellerName">Colaborador: {{ sellerName }}</p>
         </div>
         <div class="entity-logo-small" *ngIf="selectedEntity?.image">
           <img [src]="getImageUrl(selectedEntity.image)" [alt]="selectedEntity.name">
@@ -338,7 +338,7 @@
       <div class="section-header devolucion-qr-header">
         <div class="header-titles">
           <h1 class="section-title">Firma de Confirmación</h1>
-          <p class="section-subtitle">El vendedor ha de firmar para confirmar.</p>
+          <p class="section-subtitle">El colaborador ha de firmar para confirmar.</p>
         </div>
         <div class="entity-logo-small" *ngIf="selectedEntity?.image">
           <img [src]="getImageUrl(selectedEntity.image)" [alt]="selectedEntity.name">
@@ -346,7 +346,7 @@
       </div>
 
       <div class="firma-card card-block">
-        <p class="firma-label">Firma: {{ sellerName || 'Vendedor' }}</p>
+        <p class="firma-label">Firma: {{ sellerName || 'Colaborador' }}</p>
         <div class="signature-wrapper"
              (touchstart)="startDrawing($event)"
              (touchmove)="draw($event)"

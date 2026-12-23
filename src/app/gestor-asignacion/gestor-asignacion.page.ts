@@ -100,7 +100,7 @@ export class GestorAsignacionPage implements OnInit, AfterViewInit {
       return;
     }
 
-    this.errorMessage = 'Faltan datos del vendedor. Vuelve al detalle del vendedor.';
+    this.errorMessage = 'Faltan datos del colaborador. Vuelve al detalle del colaborador.';
   }
 
   handleRefresh(event: CustomEvent): void {
@@ -129,7 +129,7 @@ export class GestorAsignacionPage implements OnInit, AfterViewInit {
   private applySellerContext(seller_id: number, entity_id: number, seller_name?: string): void {
     this.sellerId = seller_id;
     this.entityId = entity_id;
-    this.sellerName = seller_name || 'Vendedor';
+    this.sellerName = seller_name || 'Colaborador';
     this.selectedEntity = { id: entity_id, name: '' };
   }
 
@@ -202,7 +202,7 @@ export class GestorAsignacionPage implements OnInit, AfterViewInit {
    */
   async escanearTacoParaAsignacion(): Promise<void> {
     if (!this.entityId || !this.sellerId) {
-      await this.mostrarAlerta('Falta dato', 'No hay entidad o vendedor.');
+      await this.mostrarAlerta('Falta dato', 'No hay entidad o colaborador.');
       return;
     }
     if (this.lotteries.length === 0) {
@@ -704,7 +704,7 @@ export class GestorAsignacionPage implements OnInit, AfterViewInit {
       return;
     }
     if (this.signatureStepEnabled && !this.hasSignature) {
-      this.mostrarAlerta('Firma requerida', 'El vendedor debe firmar para confirmar.');
+      this.mostrarAlerta('Firma requerida', 'El colaborador debe firmar para confirmar.');
       return;
     }
     this.procesando = true;
@@ -747,15 +747,15 @@ export class GestorAsignacionPage implements OnInit, AfterViewInit {
       this.successModalTitle = 'Propuesta enviada';
       this.successModalText =
         `Se ha registrado la propuesta de ${physical} participación(es) física(s). ` +
-        'El vendedor recibirá un email para aceptar el recibo; hasta entonces no quedarán asignadas.';
+        'El colaborador recibirá un email para aceptar el recibo; hasta entonces no quedarán asignadas.';
       return;
     }
 
     if (digital > 0 && physical === 0) {
       this.successModalTitle = res.queued ? 'Asignación en proceso' : '¡Asignación registrada!';
       this.successModalText = res.queued
-        ? `La asignación de ${digital} participación(es) digitales se está procesando en segundo plano. El vendedor recibirá confirmación por email.`
-        : `Se asignaron ${digital} participación(es) digitales correctamente. El vendedor recibirá un email de confirmación.`;
+        ? `La asignación de ${digital} participación(es) digitales se está procesando en segundo plano. El colaborador recibirá confirmación por email.`
+        : `Se asignaron ${digital} participación(es) digitales correctamente. El colaborador recibirá un email de confirmación.`;
       return;
     }
 
@@ -763,7 +763,7 @@ export class GestorAsignacionPage implements OnInit, AfterViewInit {
       this.successModalTitle = 'Asignación registrada';
       this.successModalText =
         `Digitales (${digital}): se asignarán al momento. ` +
-        `Físicas (${physical}): el vendedor debe aceptar el recibo por email antes de quedar asignadas.`;
+        `Físicas (${physical}): el colaborador debe aceptar el recibo por email antes de quedar asignadas.`;
       return;
     }
 
@@ -771,7 +771,7 @@ export class GestorAsignacionPage implements OnInit, AfterViewInit {
     this.successModalText =
       res.message ||
       (res.queued
-        ? 'La asignación se está procesando en segundo plano. El vendedor recibirá un email con los detalles.'
+        ? 'La asignación se está procesando en segundo plano. El colaborador recibirá un email con los detalles.'
         : 'La asignación ha sido registrada correctamente.');
   }
 

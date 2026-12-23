@@ -489,7 +489,7 @@ export class AuthService {
   getRolDisplayName(rol: AppRole): string {
     const labels: Record<AppRole, string> = {
       usuario: 'Usuario',
-      vendedor: 'Vendedor',
+      vendedor: 'Colaborador',
       gestor: 'Gestor',
     };
     return labels[rol];

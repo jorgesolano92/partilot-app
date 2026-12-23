@@ -183,7 +183,7 @@ export class GestorVendedoresPage implements OnInit, OnDestroy {
 
   openSellerDetail(seller: any): void {
     if (!this.selectedEntity || !seller?.id) return;
-    const displayName = seller.name || (seller.first_name + ' ' + (seller.last_name || '')).trim() || 'Vendedor';
+    const displayName = seller.name || (seller.first_name + ' ' + (seller.last_name || '')).trim() || 'Colaborador';
     this.sellerDetail = {
       seller: { id: seller.id, name: displayName, image: seller.image },
       participations_summary: {},
@@ -377,7 +377,7 @@ export class GestorVendedoresPage implements OnInit, OnDestroy {
     const sellerId = this.pendingRefreshSellerId;
     const seller =
       this.sellers.find((s) => Number(s.id) === sellerId) ||
-      { id: sellerId, name: this.pendingRefreshSellerName || 'Vendedor' };
+      { id: sellerId, name: this.pendingRefreshSellerName || 'Colaborador' };
     this.pendingRefreshSellerId = null;
     this.pendingRefreshSellerName = '';
     this.showSellerDetail = true;
@@ -428,14 +428,14 @@ export class GestorVendedoresPage implements OnInit, OnDestroy {
 
   goToAsignacion(): void {
     if (!this.selectedEntity?.id || !this.sellerDetail?.seller?.id) {
-      this.showAlerta('Aviso', 'Selecciona una entidad y un vendedor.');
+      this.showAlerta('Aviso', 'Selecciona una entidad y un colaborador.');
       return;
     }
     this.router.navigate(['/tabs/gestor-asignacion'], {
       state: {
         seller_id: this.sellerDetail.seller.id,
         entity_id: this.selectedEntity.id,
-        seller_name: this.sellerDetail.seller.name || this.sellerDetail.seller.first_name || 'Vendedor'
+        seller_name: this.sellerDetail.seller.name || this.sellerDetail.seller.first_name || 'Colaborador'
       }
     });
   }
@@ -475,12 +475,12 @@ export class GestorVendedoresPage implements OnInit, OnDestroy {
           this.showSellersList = true;
           this.tryOpenPendingSellerDetail();
         } else {
-          this.showAlerta('Error', res.message || 'Error al cargar vendedores.');
+          this.showAlerta('Error', res.message || 'Error al cargar colaboradores.');
         }
       },
       error: (err) => {
         this.loading = false;
-        this.showAlerta('Error', err?.error?.message || 'Error al cargar vendedores.');
+        this.showAlerta('Error', err?.error?.message || 'Error al cargar colaboradores.');
       },
     });
   }
@@ -574,12 +574,12 @@ export class GestorVendedoresPage implements OnInit, OnDestroy {
         this.savingPartilot = false;
         this.closeMatchModal();
         this.partilotEmail = '';
-        this.showAlerta('Éxito', res.message || 'Vendedor añadido.');
+        this.showAlerta('Éxito', res.message || 'Colaborador añadido.');
         this.loadSellers();
       },
       error: (err) => {
         this.savingPartilot = false;
-        this.showAlerta('Error', err?.error?.message || 'Error al añadir vendedor.');
+        this.showAlerta('Error', err?.error?.message || 'Error al añadir colaborador.');
       },
     });
   }
@@ -628,7 +628,7 @@ export class GestorVendedoresPage implements OnInit, OnDestroy {
       next: (res: any) => {
         this.savingExternal = false;
         this.closeExternalFormSheet();
-        this.showAlerta('Éxito', res.message || 'Vendedor externo creado.');
+        this.showAlerta('Éxito', res.message || 'Colaborador externo creado.');
         this.loadSellers();
       },
       error: (err) => {

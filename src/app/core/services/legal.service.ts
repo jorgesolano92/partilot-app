@@ -8,6 +8,8 @@ import { Capacitor } from '@capacitor/core';
 
 import { environment } from '../../../environments/environment';
 
+import { toVisibleCopy } from '../utils/visible-copy';
+
 
 
 export interface LegalDocumentMeta {
@@ -274,7 +276,7 @@ export class LegalService {
 
       .pipe(
 
-        map((response) => (response?.success ? response.pending ?? [] : [])),
+        map((response) => (response?.success ? (response.pending ?? []).map((item) => this.visibleInvitation(item)) : [])),
 
         catchError(() => of([]))
 
@@ -298,7 +300,7 @@ export class LegalService {
 
       .pipe(
 
-        map((response) => (response?.success ? response.invitation : null)),
+        map((response) => (response?.success ? this.visibleInvitation(response.invitation) : null)),
 
         catchError(() => of(null))
 
@@ -476,6 +478,17 @@ export class LegalService {
       return null;
     }
     return this.embedDocumentUrl(url);
+  }
+
+  private visibleInvitation(invitation: RoleInvitationPending): RoleInvitationPending {
+    return {
+      ...invitation,
+      screen_title: toVisibleCopy(invitation.screen_title),
+      intro_sentence: invitation.intro_sentence ? toVisibleCopy(invitation.intro_sentence) : invitation.intro_sentence,
+      accept_label: toVisibleCopy(invitation.accept_label),
+      reject_label: toVisibleCopy(invitation.reject_label),
+      summary_bullets: (invitation.summary_bullets || []).map((bullet) => toVisibleCopy(bullet)),
+    };
   }
 }
 

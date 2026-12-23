@@ -388,9 +388,9 @@ export class GestorParticipacionesPage implements OnInit, OnDestroy {
     if (status === 'pagada') return 'Pagada';
     if (status === 'vendida') {
       if (paymentMethod) {
-        return paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1) + ' Vendida';
+        return paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1) + ' Entregada';
       }
-      return 'Vendida';
+      return 'Entregada';
     }
     if (status === 'devuelta') return 'Devuelta';
     return 'Disponible';

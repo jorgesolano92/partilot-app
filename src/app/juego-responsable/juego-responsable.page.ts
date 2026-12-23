@@ -9,19 +9,19 @@ import { ExternalLinkService } from '../core/services/external-link.service';
   standalone: false,
 })
 export class JuegoResponsablePage {
-  /** Texto oficial del PDF «Juego responsable.pdf» (FEJAR / jugarbien.es). */
+  /** Recursos oficiales de juego seguro: FEJAR y DGOJ. */
   readonly fejarPhone = '900 200 225';
   readonly fejarPhoneTel = '900200225';
   readonly fejarUrl = 'https://fejar.org/';
-  readonly jugarBienUrl = 'https://jugarbien.es/';
+  readonly juegoSeguroUrl = 'https://www.ordenacionjuego.es/participantes-juego/juego-seguro';
 
   constructor(
     public authService: AuthService,
     private externalLinks: ExternalLinkService
   ) {}
 
-  openJugarBien(): void {
-    void this.externalLinks.open(this.jugarBienUrl);
+  openJuegoSeguro(): void {
+    void this.externalLinks.open(this.juegoSeguroUrl);
   }
 
   openFejar(): void {

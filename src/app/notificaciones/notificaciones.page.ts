@@ -16,6 +16,7 @@ import {
   normalizeNotificationTipoForUi,
   notificationKindLabel,
 } from '../core/constants/notification-kind.labels';
+import { toVisibleCopy } from '../core/utils/visible-copy';
 
 export type RolNotificacion = 'usuario' | 'vendedor' | 'gestor';
 
@@ -173,7 +174,7 @@ export class NotificacionesPage implements OnInit, OnDestroy {
 
   etiquetaRol(rol: RolNotificacion): string {
     if (rol === 'vendedor') {
-      return 'Vendedor';
+      return 'Colaborador';
     }
     if (rol === 'gestor') {
       return 'Gestor';
@@ -221,8 +222,8 @@ export class NotificacionesPage implements OnInit, OnDestroy {
     return {
       id: n.id,
       tipo: n.tipo,
-      titulo: n.titulo || notificationKindLabel(n.tipo),
-      mensaje: n.mensaje || '',
+      titulo: toVisibleCopy(n.titulo || notificationKindLabel(n.tipo)),
+      mensaje: toVisibleCopy(n.mensaje || ''),
       fecha: n.fecha,
       leida: n.leida,
       detalle: n.detalle ?? undefined,

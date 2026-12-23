@@ -1106,7 +1106,7 @@ export class VentaPage implements OnInit {
     const alert = await this.alertController.create({
       header: 'Usuario no registrado',
       message:
-        'El correo no tiene cuenta en Partilot. ¿Quieres cobrar la venta ahora y enviarle un correo para que se registre en la web y reciba sus participaciones?',
+        'El correo no tiene cuenta en Partilot. ¿Quieres cobrar la entrega ahora y enviarle un correo para que se registre en la web y reciba sus participaciones?',
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         {
@@ -1143,7 +1143,7 @@ export class VentaPage implements OnInit {
       return;
     }
 
-    if (!(await this.spainLocation.requireSpainLocationForAction('registrar ventas'))) {
+    if (!(await this.spainLocation.requireSpainLocationForAction('registrar entregas'))) {
       return;
     }
 
@@ -1242,7 +1242,7 @@ export class VentaPage implements OnInit {
 
             this.refreshSetsAvailabilityAfterSale();
           } else {
-            await this.mostrarAlerta('Error', res.message || 'No se pudo registrar la venta.');
+            await this.mostrarAlerta('Error', res.message || 'No se pudo registrar la entrega.');
           }
         },
         error: async (err) => {
@@ -1290,7 +1290,7 @@ export class VentaPage implements OnInit {
           this.mostrarModalExito = true;
           this.refreshSetsAvailabilityAfterSale();
         } else {
-          await this.mostrarAlerta('Error', res.message || 'No se pudo registrar la venta.');
+          await this.mostrarAlerta('Error', res.message || 'No se pudo registrar la entrega.');
         }
       },
       error: async (err) => {
@@ -1329,8 +1329,8 @@ export class VentaPage implements OnInit {
       fecha: new Date().toISOString(),
       formaPago: this.formaPago === 'omitir' ? null : this.formaPago,
       descripcion: this.ventaPendienteRegistro
-        ? `Venta digital ${entidad} · Pendiente de registro`
-        : `Venta digital ${entidad}`,
+        ? `Entrega digital ${entidad} · Pendiente de registro`
+        : `Entrega digital ${entidad}`,
       pendienteRegistro: this.ventaPendienteRegistro,
       quantity: this.numeroParticipaciones,
       valid_until: res.valid_until ?? null,
@@ -1472,7 +1472,7 @@ export class VentaPage implements OnInit {
     if (this.ultimaVentaCanal === 'whatsapp') {
       const normalized = this.normalizarTelefonoWhatsApp(this.ultimaVentaBuyerPhoneSesion);
       if (!normalized) {
-        await this.mostrarAlerta('Error', 'No se puede abrir WhatsApp sin el teléfono de la venta.');
+        await this.mostrarAlerta('Error', 'No se puede abrir WhatsApp sin el teléfono de la entrega.');
         return;
       }
       this.abrirWhatsAppManual(normalized, this.buildMensajeWhatsAppSinCodigo());
@@ -1498,7 +1498,7 @@ export class VentaPage implements OnInit {
             const extra =
               restantes > 0
                 ? ` Puedes reenviar ${restantes} vez más desde el historial.`
-                : ' No quedan más reenvíos por SMS para esta venta.';
+                : ' No quedan más reenvíos por SMS para esta entrega.';
             await this.mostrarAlerta(
               `${canal} enviado`,
               (res.message || `El comprador recibirá el código y el enlace por ${canal}.`) + extra

@@ -478,7 +478,7 @@
 <div class="modal-overlay modal-centered-overlay" *ngIf="showNoMatchModal" (click)="closeNoMatchModal()">
   <div class="modal-centered-box invite-confirm-modal" (click)="$event.stopPropagation()">
     <h2 class="modal-centered-title">¡Hay 0 coincidencias!</h2>
-    <p class="invite-confirm-text">Se enviará una invitación por email a <strong>{{ pendingInviteEmail }}</strong> al registrarse como vendedor.</p>
+    <p class="invite-confirm-text">Se enviará una invitación por email a <strong>{{ pendingInviteEmail }}</strong> al registrarse como colaborador.</p>
     <div class="invite-confirm-actions">
       <ion-button expand="block" fill="outline" class="btn-invite-cancel" (click)="closeNoMatchModal()">Cancelar</ion-button>
       <ion-button expand="block" class="btn-invite-accept" (click)="confirmMatchZero()" [disabled]="savingPartilot">
