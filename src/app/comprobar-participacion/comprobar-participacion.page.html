@@ -133,6 +133,12 @@
         <span class="status-badge status-pending">Pendiente</span>
       </div>
 
+      <div class="cobro-presencial-box" *ngIf="showPresencialCollection">
+        <strong>Cobro presencial</strong>
+        <p>Esta participación se cobra en la entidad. Presenta el papel. No se puede cobrar online.</p>
+        <p class="cobro-presencial-data" *ngIf="presencialCollectionMessage">{{ presencialCollectionMessage }}</p>
+      </div>
+
       <div class="wallet-actions" *ngIf="isLoggedIn">
         <p class="mensaje-ya-posees" *ngIf="walletStatus === 'already_mine'">Ya la posees en tu cartera.</p>
         <p class="mensaje-ya-posees" *ngIf="walletStatus === 'view_only' && walletMessage">{{ walletMessage }}</p>

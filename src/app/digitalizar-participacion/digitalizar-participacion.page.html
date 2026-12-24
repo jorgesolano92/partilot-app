@@ -114,9 +114,9 @@
         <div class="section-header">
           <h1 class="page-title">
             <span class="material-symbols-rounded title-icon" aria-hidden="true">qr_code_2</span>
-            <span>{{ canManage ? 'Gestionar Participación' : 'Digitalizar Participación' }}</span>
+            <span>{{ showPresencialCollection ? 'Participación' : (canManage ? 'Gestionar Participación' : 'Digitalizar Participación') }}</span>
           </h1>
-          <p class="page-subtitle">Gestiona tus participaciones</p>
+          <p class="page-subtitle">{{ showPresencialCollection ? 'Consulta el premio y el cobro' : 'Gestiona tus participaciones' }}</p>
         </div>
         <button type="button" class="btn-close-circle" (click)="cerrar()" aria-label="Cerrar">
           <span class="material-symbols-rounded" aria-hidden="true">close</span>
@@ -164,6 +164,12 @@
 
       <p class="mensaje-estado" *ngIf="status === 'already_mine'">Ya la posees en tu cartera.</p>
       <p class="mensaje-estado is-info" *ngIf="(status === 'already_other' || status === 'view_only') && mensajeError">{{ mensajeError }}</p>
+
+      <div class="cobro-presencial-box" *ngIf="showPresencialCollection">
+        <strong>Cobro presencial</strong>
+        <p>Esta participación se cobra en la entidad. Presenta el papel. No se puede cobrar online.</p>
+        <p class="cobro-presencial-data" *ngIf="presencialCollectionMessage">{{ presencialCollectionMessage }}</p>
+      </div>
 
       <button
         type="button"

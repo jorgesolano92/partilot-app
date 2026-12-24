@@ -360,6 +360,34 @@
   color: #1e4fbf;
 }
 
+.cobro-presencial-box {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 16px 0 0 0;
+  text-align: left;
+
+  strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #212529;
+  }
+
+  p {
+    margin: 0 0 6px 0;
+    font-size: 14px;
+    color: #495057;
+  }
+
+  .cobro-presencial-data {
+    margin: 8px 0 0 0;
+    white-space: pre-line;
+    font-weight: 600;
+    color: #212529;
+  }
+}
+
 .categories-list {
   margin-top: 16px;
   text-align: left;

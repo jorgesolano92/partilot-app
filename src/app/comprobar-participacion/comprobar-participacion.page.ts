@@ -13,6 +13,7 @@ import {
   ParticipationPublicCheckTicket,
 } from '../core/services/participation-public-check.service';
 import { extraerParamsParticipacionDeUrl } from '../core/utils/participation-deeplink.util';
+import { isPresencialPrizeCollection, presencialCollectionText } from '../core/utils/presencial-collection.util';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -126,6 +127,9 @@ export class ComprobarParticipacionPage implements OnInit, OnDestroy {
   }
 
   get canManage(): boolean {
+    if (this.showPresencialCollection) {
+      return false;
+    }
     if (!this.isLoggedIn || !this.walletOptions?.can_manage) {
       return false;
     }
@@ -133,6 +137,27 @@ export class ComprobarParticipacionPage implements OnInit, OnDestroy {
       || !!this.walletParticipation?.has_won
       || !!this.prizeInfo?.has_won;
     return hasPrize && (this.walletStatus === 'can_link' || this.walletStatus === 'already_mine');
+  }
+
+  get showPresencialCollection(): boolean {
+    return isPresencialPrizeCollection(this.presencialParticipation);
+  }
+
+  get presencialCollectionMessage(): string {
+    return presencialCollectionText(this.presencialParticipation);
+  }
+
+  private get presencialParticipation(): any {
+    const participation = this.walletParticipation;
+    if (!participation) {
+      return null;
+    }
+    return {
+      ...participation,
+      premio: participation.premio ?? this.prizeInfo?.prize_amount ?? 0,
+      has_won: participation.has_won ?? this.prizeInfo?.has_won ?? false,
+      draw_status: participation.draw_status || this.drawStatus,
+    };
   }
 
   get previewImageUrl(): string {

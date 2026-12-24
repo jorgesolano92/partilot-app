@@ -9,6 +9,7 @@ import { VentasService } from '../core/services/ventas.service';
 import { CarteraService } from '../core/services/cartera.service';
 import { BiometricService } from '../core/services/biometric.service';
 import { SpainLocationService } from '../core/services/spain-location.service';
+import { isPresencialPrizeCollection, presencialCollectionText } from '../core/utils/presencial-collection.util';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -564,6 +565,9 @@ export class EscanerPage implements OnInit {
             has_won: !!p?.has_won,
             draw_status: p?.draw_status || null,
             draw_status_label: p?.draw_status_label || null,
+            block_reason: p?.block_reason || null,
+            user_message: p?.user_message || null,
+            presencial_contact: p?.presencial_contact || null,
             tipo: p?.type || 'social'
           };
           const img = p?.preview_image_url || p?.image || p?.snapshot_path || null;
@@ -589,9 +593,20 @@ export class EscanerPage implements OnInit {
   }
 
   get canManageScan(): boolean {
+    if (this.showPresencialScan) {
+      return false;
+    }
     const hasPrize = (this.ticketEscaneado?.premio ?? 0) > 0 || !!this.ticketEscaneado?.has_won;
     return !!this.walletOptions?.can_manage && hasPrize
       && (this.status === 'can_link' || this.status === 'already_mine');
+  }
+
+  get showPresencialScan(): boolean {
+    return isPresencialPrizeCollection(this.ticketEscaneado);
+  }
+
+  get presencialScanText(): string {
+    return presencialCollectionText(this.ticketEscaneado);
   }
 
   getImageUrl(path: string | null | undefined): string {

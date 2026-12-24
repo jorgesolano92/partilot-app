@@ -3,6 +3,7 @@ import { AlertModalService } from '../core/services/alert-modal.service';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
 import { CarteraService } from '../core/services/cartera.service';
+import { isPresencialPrizeCollection, presencialCollectionText } from '../core/utils/presencial-collection.util';
 import { BiometricService } from '../core/services/biometric.service';
 import { environment } from '../../environments/environment';
 
@@ -255,9 +256,20 @@ export class DigitalizarParticipacionPage implements OnInit {
   }
 
   get canManage(): boolean {
+    if (this.showPresencialCollection) {
+      return false;
+    }
     const hasPrize = (this.participacion?.premio ?? 0) > 0 || !!this.participacion?.has_won;
     return !!this.walletOptions?.can_manage && hasPrize
       && (this.status === 'can_link' || this.status === 'already_mine');
+  }
+
+  get showPresencialCollection(): boolean {
+    return isPresencialPrizeCollection(this.participacion);
+  }
+
+  get presencialCollectionMessage(): string {
+    return presencialCollectionText(this.participacion);
   }
 
   participationImageUrl(): string {
